@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Leonida Map</title>
+    <meta
+      name="description"
+      content="Mapa interativo de Leonida (GTA VI) — base in-game Day via GTADB."
+    />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">Leonida Map</span>
+          <span class="brand-sub">In-game Day · fan map · não oficial</span>
+        </div>
+        <div class="topbar-actions">
+          <label class="toggle">
+            <input type="checkbox" data-toggle-labels checked />
+            Nomes
+          </label>
+          <label class="toggle">
+            <input type="checkbox" data-toggle-edit />
+            Editar
+          </label>
+        </div>
+      </header>
+
+      <main id="map" aria-label="Mapa de Leonida"></main>
+
+      <aside class="legend-labels" aria-label="Legenda de nomes">
+        <h2>Tipos de nome</h2>
+        <div class="swatch swatch--county"><i></i> Condado</div>
+        <div class="swatch swatch--region"><i></i> Região / cidade grande</div>
+        <div class="swatch swatch--city"><i></i> Cidade / vila</div>
+        <div class="swatch swatch--area"><i></i> Área / parque</div>
+        <div class="swatch swatch--district"><i></i> Bairro</div>
+        <div class="swatch swatch--key"><i></i> Key / ilha</div>
+        <div class="swatch swatch--water"><i></i> Água</div>
+      </aside>
+
+      <aside class="editor-panel" hidden aria-label="Editor de nomes">
+        <h2>Editor de nomes</h2>
+        <p class="editor-hint" data-editor-hint>
+          Ative <strong>Editar</strong>, clique num nome para selecionar e
+          arraste para reposicionar.
+        </p>
+
+        <div class="editor-toolbar">
+          <button type="button" data-add-label>Novo nome</button>
+          <button type="button" data-download-labels>Baixar JSON</button>
+          <button type="button" class="danger" data-reset-labels>
+            Resetar
+          </button>
+        </div>
+
+        <form class="editor-form" data-editor-form>
+          <label>
+            Nome
+            <input type="text" name="name" placeholder="Ex.: Catalan Bay" />
+          </label>
+
+          <label>
+            Tipo
+            <select name="kind">
+              <option value="county">Condado</option>
+              <option value="region">Região / cidade grande</option>
+              <option value="city">Cidade / vila</option>
+              <option value="area">Área / parque</option>
+              <option value="district">Bairro</option>
+              <option value="key">Key / ilha</option>
+              <option value="water">Água</option>
+            </select>
+          </label>
+
+          <div class="editor-coords">
+            <label>
+              X
+              <input type="number" name="x" step="0.1" />
+            </label>
+            <label>
+              Y
+              <input type="number" name="y" step="0.1" />
+            </label>
+          </div>
+
+          <div class="editor-actions">
+            <button type="submit">Aplicar</button>
+            <button type="button" class="danger" data-delete-label>
+              Apagar
+            </button>
+          </div>
+        </form>
+
+        <p class="editor-status" data-editor-status>
+          Nenhum nome selecionado.
+        </p>
+      </aside>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

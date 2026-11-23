@@ -1,0 +1,419 @@
+:root {
+  --bg: #0c141c;
+  --panel: rgba(12, 20, 28, 0.88);
+  --ink: #e8eef4;
+  --muted: #8fa3b5;
+  --line: rgba(232, 238, 244, 0.12);
+  --accent: #5ec4a8;
+  --ocean: #1a6a7a;
+  --font-display: "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-body: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+#app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.topbar {
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(180deg, #122033 0%, #0c141c 100%);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.brand-mark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+
+.brand-sub {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle input {
+  accent-color: var(--accent);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+  background: var(--ocean);
+}
+
+body.is-label-placing #map {
+  cursor: crosshair;
+}
+
+.map-label {
+  background: transparent !important;
+  border: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.map-label__text {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  pointer-events: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.is-label-editing .map-label,
+body.is-label-editing .map-label .map-label__text {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+body.is-label-editing .leaflet-div-icon.map-label {
+  overflow: visible;
+}
+
+body.is-label-editing .map-label.is-selected .map-label__text {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+  background: rgba(12, 20, 28, 0.35);
+  padding: 0.1rem 0.35rem;
+}
+
+body.is-label-editing .leaflet-marker-dragging .map-label,
+body.is-label-editing .map-label:active,
+body.is-label-editing .map-label:active .map-label__text {
+  cursor: grabbing;
+}
+
+/* Condado — maior, CAPS, branco (poster) */
+.map-label--county .map-label__text {
+  font-size: clamp(13px, 1.7vw, 18px);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow:
+    0 0 3px rgba(0, 0, 0, 0.95),
+    0 2px 4px rgba(0, 0, 0, 0.85),
+    1px 1px 0 #000,
+    -1px -1px 0 #000;
+}
+
+/* Região / cidade grande — CAPS branco */
+.map-label--region .map-label__text {
+  font-size: clamp(12px, 1.4vw, 15px);
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f7fbff;
+  text-shadow:
+    0 0 2px #000,
+    0 2px 6px rgba(0, 0, 0, 0.8),
+    1px 0 0 #000,
+    -1px 0 0 #000;
+}
+
+/* Cidade / vila — Title Case */
+.map-label--city .map-label__text {
+  font-size: clamp(11px, 1.15vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #ffffff;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 0 2px #000;
+}
+
+/* Área natural / parque — CAPS espaçado, mais suave */
+.map-label--area .map-label__text {
+  font-size: clamp(9px, 1vw, 11px);
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e8f0e4;
+  opacity: 0.9;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.85),
+    0 0 2px #000;
+}
+
+/* Bairro — menor, CAPS leves */
+.map-label--district .map-label__text {
+  font-size: clamp(9px, 0.95vw, 11px);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #eef3f8;
+  opacity: 0.92;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.9),
+    0 0 1px #000;
+}
+
+/* Keys / ilhas — dourado do poster */
+.map-label--key .map-label__text {
+  font-size: clamp(9px, 0.95vw, 11px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f0d48a;
+  text-shadow:
+    0 0 2px rgba(40, 28, 8, 0.95),
+    0 1px 3px rgba(0, 0, 0, 0.85),
+    0 0 8px rgba(200, 150, 40, 0.25);
+}
+
+/* Água — itálico ciano */
+.map-label--water .map-label__text {
+  font-size: clamp(9px, 0.95vw, 11px);
+  font-weight: 600;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #b7e7f5;
+  opacity: 0.88;
+  text-shadow:
+    0 1px 2px rgba(0, 40, 60, 0.85),
+    0 0 1px rgba(0, 0, 0, 0.7);
+}
+
+.legend-labels {
+  position: absolute;
+  z-index: 1000;
+  top: 4.5rem;
+  right: 0.75rem;
+  width: min(200px, calc(100vw - 1.5rem));
+  padding: 0.7rem 0.85rem;
+  background: var(--panel);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.legend-labels h2 {
+  margin: 0 0 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.legend-labels .swatch {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.legend-labels .swatch i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.swatch--county i { background: #fff; box-shadow: 0 0 0 1px #000; }
+.swatch--region i { background: #f7fbff; box-shadow: 0 0 0 1px #333; }
+.swatch--city i { background: #ddd; }
+.swatch--area i { background: #c5d4c0; }
+.swatch--district i { background: #9aa8b5; }
+.swatch--key i { background: #f0d48a; }
+.swatch--water i { background: #7ec8dc; }
+
+.coord-hud {
+  background: var(--panel);
+  color: var(--muted);
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  margin: 0 0 0.5rem 0.5rem;
+}
+
+.leaflet-control-attribution {
+  background: rgba(12, 20, 28, 0.75) !important;
+  color: var(--muted) !important;
+  max-width: min(560px, 75vw);
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--accent) !important;
+}
+
+.editor-panel {
+  position: absolute;
+  z-index: 1000;
+  top: 4.5rem;
+  right: 0.75rem;
+  width: min(280px, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 5.5rem);
+  overflow: auto;
+  padding: 0.85rem 1rem 1rem;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.editor-panel[hidden] {
+  display: none !important;
+}
+
+.editor-panel h2 {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.editor-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.editor-toolbar,
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.editor-panel button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.editor-panel button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.editor-panel button.danger:hover {
+  border-color: #e07a7a;
+  color: #e07a7a;
+}
+
+.editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.editor-form[data-empty="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.editor-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.editor-form input,
+.editor-form select {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.9rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.editor-coords {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.editor-status {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .editor-panel {
+    top: auto;
+    bottom: 2.75rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    max-height: 42vh;
+  }
+}
