@@ -1,13 +1,15 @@
 /**
- * Migração única: adiciona `id` e `parent` (hierarquia do .cursor/nomes.md)
- * ao src/data/labels.json.
+ * Aplica ao src/data/labels.json o modelo de
+ * .cursor/Leonida_hierarquia_geografica_relacionada.md:
  *
- * Depois de rodar, o labels.json passa a ser a fonte da verdade (edite pelo
- * editor do mapa). NÃO rode `build:labels` de novo: ele recria o arquivo do zero
- * e apaga a hierarquia e as edições manuais.
+ *  - `parent`  → só subordinação real: cidade → condado, bairro → cidade.
+ *  - `county`  → onde o local está (located_in): vale para TODO nome fora os condados.
+ *                Ilhas, baías, parques e POIs usam só isto, sem `parent`.
+ *  - `inferred`→ associação não listada no documento (ou marcada "a confirmar").
  *
- * Itens marcados como `inferred` não estão no nomes.md (ou o mapa deixa dúvida):
- * o pai foi deduzido pela posição e deve ser conferido no editor.
+ * Mantém x, y, minZoom e demais campos já existentes. Sobrescreve parent, county e
+ * inferred: não rode depois de ajustar pais pelo editor sem conferir o resultado.
+ * NÃO rode `build:labels` depois disto: ele recria o arquivo e apaga tudo.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,120 +27,134 @@ const COUNTIES = [
   "Mariana County",
 ];
 
-/** nome → [pai, inferido?] */
-const PARENTS = {};
-const put = (parent, names, inferred = false) => {
-  for (const name of names) PARENTS[name] = [parent, inferred];
-};
+/** nome → { parent?, county, inferred?, kind? } */
+const RULES = {};
+
+/** Núcleos habitados: filhos diretos do condado. */
+function settlements(county, names, inferred = []) {
+  for (const name of names) {
+    RULES[name] = { parent: county, county, inferred: inferred.includes(name) };
+  }
+}
+
+/** Feições, parques, POIs e áreas menores: só `county` (sem parent). */
+function located(county, names, inferred = []) {
+  for (const name of names) {
+    RULES[name] = { county, inferred: inferred.includes(name) };
+  }
+}
+
+/** Bairros / áreas urbanas: filhos de uma cidade. */
+function urban(city, county, names, inferred = []) {
+  for (const name of names) {
+    RULES[name] = { parent: city, county, inferred: inferred.includes(name) };
+  }
+}
 
 // ── Lummox County
-put("Lummox County", [
-  "Bonanza",
-  "Grayson",
+settlements("Lummox County", ["Bonanza", "Grayson"]);
+// Subdivisão territorial: filha direta do condado.
+settlements("Lummox County", ["East Lummox County"]);
+located("Lummox County", [
   "Moreau",
   "Mount Kalaga National Park",
   "Hyde Island",
   "San Malo Bay",
-]);
-put("Lummox County", ["Redhill", "Yorktown"], true);
+  "Saint Attaway Islands",
+  "Frampton Islands",
+  "Redhill",
+  "Yorktown",
+], ["Redhill", "Yorktown"]);
 
 // ── Leonard County
-put("Leonard County", [
-  "Millport",
-  "Ambrosia",
-  "Belville",
-  "Waning Sands",
+settlements("Leonard County", ["Millport", "Ambrosia", "Belville", "Waning Sands"], ["Waning Sands"]);
+located("Leonard County", [
   "Richard Barebone State Park",
   "Leaf Links",
   "Lake Leonida",
-  "Vice Decor District",
-]);
+  "Washington Beach",
+  "Little Hardin Island",
+  "Vinewood Beach",
+], ["Vinewood Beach"]);
+RULES["Washington Beach"].kind = "area"; // praia/área; não é bairro de Vice Beach
 
 // ── Kelly County
-put("Kelly County", [
-  "Port Gellhorn",
-  "Capri",
+settlements("Kelly County", ["Port Gellhorn", "Capri"]);
+located("Kelly County", [
   "Draper Island",
   "Wild Hog Point",
   "Buckskin Swamp",
   "Emerald Springs",
   "Big Pine",
   "Capri Sound",
-]);
-put("Kelly County", ["Gellhorn Raceway"], true);
+  "Gellhorn Raceway",
+], ["Gellhorn Raceway"]);
 
 // ── Vice-Dale County
-put("Vice-Dale County", [
-  "Vice City",
-  "Vice Beach",
-  "Hamlet",
-  "Grassrivers",
+settlements("Vice-Dale County", ["Vice City", "Vice Beach", "Grassrivers", "Hamlet"]);
+located("Vice-Dale County", [
   "VCIA",
   "Catalan Bay",
   "Catalan Key",
   "Gloriana Key",
   "Dalton Island",
-  "Tequesta Retreat",
-]);
-put(
-  "Vice-Dale County",
-  [
-    "Tequesta Key",
-    "Peacock Bay",
-    "Peregrine Bay",
-    "Bluegrass",
-    "Starfish Island",
-    "Vespucci Island",
-    "Salton Memorial Island",
-    "Waxman Island",
-    "Rialto Islands",
-  ],
-  true,
-);
+  "Starfish Island",
+  "Vespucci Island",
+  "Waxman Island",
+  "Salton Memorial Island",
+  "Peacock Bay",
+  "Rialto Islands",
+  "Tequesta Key",
+  "Peregrine Bay",
+], ["Rialto Islands", "Tequesta Key", "Peregrine Bay"]); // Tequesta Key: ignorado se não existir mais
 
-// ── Bairros e áreas urbanas de Vice City
-put("Vice City", [
+// ── Áreas urbanas de Vice City (associação provisória no documento)
+urban("Vice City", "Vice-Dale County", [
   "Little Cuba",
-  "Bayside",
+  "Downtown",
+  "Salton",
+  "Balsero",
   "Rockridge",
   "Crosstown",
-  "Salton",
-  "Southside",
+  "Bayside",
   "Stockyard",
-  "Tisha-Wocka",
   "La Perle",
-  "Tequesta",
-  "Balsero",
+  "Southside",
+  "Bluegrass",
   "Port Vice City",
-]);
-put("Vice City", ["Downtown", "Shoreline", "Peacock Estates"], true);
-
-// ── Bairros de Vice Beach
-put("Vice Beach", ["Ocean Beach", "Washington Beach"], true);
+  "Ocean Beach",
+  "Tequesta",
+  "Tequesta Retreat",
+  "Tisha-Wocka",
+  "Vice Decor District",
+  "Decor District", // nome atual no mapa (renomeado de "Vice Decor District")
+  "Shoreline",
+  "Peacock Estates",
+], ["Vice Decor District", "Decor District", "Shoreline", "Peacock Estates"]);
+RULES["Bluegrass"].kind = "district";
+RULES["Tequesta Retreat"].kind = "district";
 
 // ── Mariana County
-put("Mariana County", [
-  "Southwind",
-  "Key Lento",
+settlements("Mariana County", ["Southwind", "Key Lento", "Watson Bay"], ["Watson Bay"]);
+located("Mariana County", [
   "Pelican Valley",
   "Mile Zero Air Station",
   "Bobcat Key",
+  "Riquezas Keys",
+  "Goose Key",
+  "Permit Keys",
+  "Maroon Key",
   "Corsair Key",
   "Shoeless Keys",
   "Abismo Key",
-  "Maroon Key",
-  "Permit Keys",
-  "Riquezas Keys",
-  "Goose Key",
+  "Cottonmouth Lake",
   "Leonida Bay",
   "Leonida Straits",
   "Gambit Bay",
-]);
-put(
-  "Mariana County",
-  ["Watson Bay", "Gullet Marsh", "Cottonmouth Lake", "Wetman Bay", "Tola Bay"],
-  true,
-);
+  "Gullet Marsh",
+  "Wetman Bay",
+  "Tola Bay",
+], ["Gullet Marsh", "Wetman Bay", "Tola Bay"]);
 
 function slugify(name) {
   return name
@@ -149,36 +165,78 @@ function slugify(name) {
     .replace(/^-+|-+$/g, "");
 }
 
-const idByName = new Map(labels.map((l) => [l.name, slugify(l.name)]));
-if (new Set(idByName.values()).size !== labels.length) {
-  throw new Error("Slugs duplicados: ajuste os nomes antes de migrar.");
+/**
+ * Compara nomes sem quebra de linha (2 linhas no mapa) e sem diferença de
+ * maiúsculas ("Vinewood Beach" = "VINEWOOD BEACH").
+ */
+const flat = (name) => name.replace(/\s*\n\s*/g, " ").toLowerCase();
+
+const RULES_BY_KEY = new Map(Object.entries(RULES).map(([n, r]) => [flat(n), r]));
+const COUNTY_KEYS = new Set(COUNTIES.map(flat));
+
+const idByName = new Map();
+for (const l of labels) {
+  const id = l.id || slugify(l.name);
+  if ([...idByName.values()].includes(id)) {
+    throw new Error(`Id duplicado: ${id}`);
+  }
+  idByName.set(flat(l.name), id);
 }
+const ref = (name) => {
+  const id = idByName.get(flat(name));
+  if (!id) throw new Error(`Nome inexistente no JSON: ${name}`);
+  return id;
+};
 
 const unknown = [];
 const out = labels.map((l) => {
-  const { id: _id, parent: _parent, inferred: _inferred, name, kind, x, y, ...extra } = l;
-  const item = { id: idByName.get(name), name, kind };
+  const {
+    id: _id,
+    parent: _parent,
+    county: _county,
+    inferred: _inferred,
+    name,
+    kind,
+    x,
+    y,
+    ...extra
+  } = l;
 
-  if (!COUNTIES.includes(name)) {
-    const entry = PARENTS[name];
-    if (!entry) {
-      unknown.push(name);
+  const key = flat(name);
+  const item = { id: idByName.get(key), name, kind };
+
+  if (!COUNTY_KEYS.has(key)) {
+    const rule = RULES_BY_KEY.get(key);
+    if (!rule) {
+      unknown.push(key);
     } else {
-      const [parentName, inferred] = entry;
-      if (!idByName.has(parentName)) throw new Error(`Pai inexistente: ${parentName}`);
-      item.parent = idByName.get(parentName);
-      if (inferred) item.inferred = true;
+      if (rule.kind) item.kind = rule.kind;
+      if (rule.parent) item.parent = ref(rule.parent);
+      item.county = ref(rule.county);
+      if (rule.inferred) item.inferred = true;
     }
   }
 
-  return { ...item, x, y, ...extra };
+  const { inferred, ...rest } = item;
+  return { ...rest, x, y, ...extra, ...(inferred ? { inferred } : {}) };
 });
 
-const missing = Object.keys(PARENTS).filter((name) => !idByName.has(name));
-if (missing.length) console.warn("Nomes da tabela que não existem no JSON:", missing.join(", "));
-if (unknown.length) console.warn("Sem pai definido:", unknown.join(", "));
+const missing = Object.keys(RULES).filter((name) => !idByName.has(flat(name)));
+if (missing.length) console.warn("Na tabela mas não no JSON (ignorado):", missing.join(", "));
+if (unknown.length) console.warn("Sem regra:", unknown.join(", "));
 
-fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
+if (process.argv.includes("--dry")) {
+  console.log("--dry: nada foi gravado.");
+} else {
+  // Cópia de segurança antes de sobrescrever.
+  const backupDir = path.resolve(__dirname, "..", ".backups");
+  fs.mkdirSync(backupDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  fs.copyFileSync(file, path.join(backupDir, `labels-${stamp}.json`));
+  fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
+}
 
-const inferred = out.filter((i) => i.inferred).length;
-console.log(`OK: ${out.length} nomes, ${out.filter((i) => i.parent).length} com pai (${inferred} inferidos).`);
+const count = (fn) => out.filter(fn).length;
+console.log(
+  `OK: ${out.length} nomes · ${count((i) => i.parent)} com parent · ${count((i) => i.county)} com county · ${count((i) => i.inferred)} inferidos.`,
+);

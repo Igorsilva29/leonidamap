@@ -3,40 +3,45 @@
     "id": "lummox-county",
     "name": "Lummox County",
     "kind": "county",
-    "x": -3536,
-    "y": 7046.3,
+    "x": -2660.6,
+    "y": 6912.1,
+    "fontScale": 0.8,
     "n": 72
   },
   {
     "id": "kelly-county",
     "name": "Kelly County",
     "kind": "county",
-    "x": -5212.3,
-    "y": 3510.4,
+    "x": -4275.1,
+    "y": 3037.4,
+    "fontScale": 0.85,
     "n": 83
   },
   {
     "id": "leonard-county",
     "name": "Leonard County",
     "kind": "county",
-    "x": -863.5,
-    "y": 3691.5,
+    "x": -131.2,
+    "y": 4248.3,
+    "fontScale": 0.85,
     "n": 40
   },
   {
     "id": "vice-dale-county",
     "name": "Vice-Dale County",
     "kind": "county",
-    "x": 171.3,
-    "y": 668.5,
+    "x": 1402.6,
+    "y": -326.8,
+    "fontScale": 0.85,
     "n": 51
   },
   {
     "id": "mariana-county",
     "name": "Mariana County",
     "kind": "county",
-    "x": -4306.5,
-    "y": -4005.3,
+    "x": -5163.1,
+    "y": -4120.5,
+    "fontScale": 0.85,
     "n": 101
   },
   {
@@ -44,6 +49,7 @@
     "name": "Vice City",
     "kind": "region",
     "parent": "vice-dale-county",
+    "county": "vice-dale-county",
     "x": -1026.6,
     "y": -118.2,
     "n": 1227
@@ -53,8 +59,9 @@
     "name": "Vice Beach",
     "kind": "region",
     "parent": "vice-dale-county",
-    "x": 1635.9,
-    "y": 1095.9,
+    "county": "vice-dale-county",
+    "x": 1720,
+    "y": 956,
     "n": 515
   },
   {
@@ -62,6 +69,7 @@
     "name": "Port Gellhorn",
     "kind": "region",
     "parent": "kelly-county",
+    "county": "kelly-county",
     "x": -6577.9,
     "y": 3730.2,
     "n": 243
@@ -71,8 +79,9 @@
     "name": "Ambrosia",
     "kind": "region",
     "parent": "leonard-county",
-    "x": -2805.2,
-    "y": 3978.1,
+    "county": "leonard-county",
+    "x": -2671.8,
+    "y": 3752.1,
     "n": 92
   },
   {
@@ -80,6 +89,7 @@
     "name": "Grassrivers",
     "kind": "region",
     "parent": "vice-dale-county",
+    "county": "vice-dale-county",
     "x": -2935.3,
     "y": -4615,
     "n": 3
@@ -89,6 +99,7 @@
     "name": "Hamlet",
     "kind": "region",
     "parent": "vice-dale-county",
+    "county": "vice-dale-county",
     "x": -2691,
     "y": -3193.1,
     "n": 175
@@ -97,7 +108,7 @@
     "id": "mount-kalaga-national-park",
     "name": "Mount Kalaga National Park",
     "kind": "area",
-    "parent": "lummox-county",
+    "county": "lummox-county",
     "x": -3447.6,
     "y": 6979.4,
     "n": 2
@@ -106,26 +117,27 @@
     "id": "pelican-valley",
     "name": "Pelican Valley",
     "kind": "area",
-    "parent": "mariana-county",
-    "x": -3600,
-    "y": -4200,
+    "county": "mariana-county",
+    "x": -3440.7,
+    "y": -4027.5,
+    "fontScale": 1.7,
     "source": "fallback"
   },
   {
     "id": "gullet-marsh",
     "name": "Gullet Marsh",
     "kind": "area",
-    "parent": "mariana-county",
-    "inferred": true,
+    "county": "mariana-county",
     "x": -3679.1,
     "y": -3600.7,
-    "n": 1
+    "n": 1,
+    "inferred": true
   },
   {
     "id": "buckskin-swamp",
     "name": "Buckskin Swamp",
     "kind": "area",
-    "parent": "kelly-county",
+    "county": "kelly-county",
     "x": -4081.2,
     "y": 874.5,
     "n": 8
@@ -134,7 +146,7 @@
     "id": "big-pine",
     "name": "Big Pine",
     "kind": "area",
-    "parent": "kelly-county",
+    "county": "kelly-county",
     "x": -5332.8,
     "y": -1699.8,
     "n": 1
@@ -142,9 +154,9 @@
   {
     "id": "bluegrass",
     "name": "Bluegrass",
-    "kind": "area",
-    "parent": "vice-dale-county",
-    "inferred": true,
+    "kind": "district",
+    "parent": "vice-city",
+    "county": "vice-dale-county",
     "x": -2519.7,
     "y": -2406.4,
     "n": 18
@@ -153,7 +165,7 @@
     "id": "emerald-springs",
     "name": "Emerald Springs",
     "kind": "area",
-    "parent": "kelly-county",
+    "county": "kelly-county",
     "x": -4133.1,
     "y": 2175,
     "n": 6
@@ -162,7 +174,7 @@
     "id": "richard-barebone-state-park",
     "name": "Richard Barebone State Park",
     "kind": "area",
-    "parent": "leonard-county",
+    "county": "leonard-county",
     "x": -400,
     "y": 5200,
     "source": "fallback"
@@ -172,6 +184,7 @@
     "name": "Key Lento",
     "kind": "city",
     "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -2513.2,
     "y": -5922.5,
     "n": 252
@@ -181,16 +194,18 @@
     "name": "Watson Bay",
     "kind": "city",
     "parent": "mariana-county",
-    "inferred": true,
+    "county": "mariana-county",
     "x": -4987,
     "y": -3272,
-    "n": 77
+    "n": 77,
+    "inferred": true
   },
   {
     "id": "capri",
     "name": "Capri",
     "kind": "city",
     "parent": "kelly-county",
+    "county": "kelly-county",
     "x": -6902,
     "y": 221.5,
     "n": 199
@@ -200,17 +215,20 @@
     "name": "Waning Sands",
     "kind": "city",
     "parent": "leonard-county",
+    "county": "leonard-county",
     "x": -22.7,
     "y": 3986.9,
-    "n": 64
+    "n": 64,
+    "inferred": true
   },
   {
     "id": "belville",
     "name": "Belville",
     "kind": "city",
     "parent": "leonard-county",
-    "x": -1374.9,
-    "y": 2897,
+    "county": "leonard-county",
+    "x": -1104.8,
+    "y": 2875.4,
     "n": 55
   },
   {
@@ -218,8 +236,9 @@
     "name": "Millport",
     "kind": "city",
     "parent": "leonard-county",
-    "x": -823,
-    "y": 6590.4,
+    "county": "leonard-county",
+    "x": -1012.3,
+    "y": 6551.6,
     "n": 11
   },
   {
@@ -227,6 +246,7 @@
     "name": "Bonanza",
     "kind": "city",
     "parent": "lummox-county",
+    "county": "lummox-county",
     "x": -3800,
     "y": 8200,
     "source": "fallback"
@@ -236,6 +256,7 @@
     "name": "Grayson",
     "kind": "city",
     "parent": "lummox-county",
+    "county": "lummox-county",
     "x": -5603.9,
     "y": 6865.1,
     "n": 1
@@ -244,9 +265,9 @@
     "id": "moreau",
     "name": "Moreau",
     "kind": "city",
-    "parent": "lummox-county",
-    "x": -3727.4,
-    "y": 7936.5,
+    "county": "lummox-county",
+    "x": -3281.2,
+    "y": 7781.5,
     "n": 8
   },
   {
@@ -254,6 +275,7 @@
     "name": "Southwind",
     "kind": "city",
     "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -6388.5,
     "y": -6462.8,
     "n": 3
@@ -262,7 +284,7 @@
     "id": "mile-zero-air-station",
     "name": "Mile Zero Air Station",
     "kind": "city",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -6956.5,
     "y": -6402.9,
     "n": 1
@@ -272,15 +294,16 @@
     "name": "Port Vice City",
     "kind": "city",
     "parent": "vice-city",
-    "x": 708.8,
-    "y": -499.3,
+    "county": "vice-dale-county",
+    "x": 956,
+    "y": -416,
     "n": 34
   },
   {
     "id": "draper-island",
     "name": "Draper Island",
     "kind": "city",
-    "parent": "kelly-county",
+    "county": "kelly-county",
     "x": -7195.7,
     "y": 4905.9,
     "n": 2
@@ -289,7 +312,7 @@
     "id": "wild-hog-point",
     "name": "Wild Hog Point",
     "kind": "city",
-    "parent": "kelly-county",
+    "county": "kelly-county",
     "x": -7438.5,
     "y": 3310.1,
     "n": 3
@@ -298,27 +321,27 @@
     "id": "redhill",
     "name": "Redhill",
     "kind": "city",
-    "parent": "lummox-county",
-    "inferred": true,
+    "county": "lummox-county",
     "x": -3503.6,
     "y": 7200.7,
-    "n": 3
+    "n": 3,
+    "inferred": true
   },
   {
     "id": "yorktown",
     "name": "Yorktown",
     "kind": "city",
-    "parent": "lummox-county",
-    "inferred": true,
+    "county": "lummox-county",
     "x": -5668.1,
     "y": 6871.4,
-    "n": 1
+    "n": 1,
+    "inferred": true
   },
   {
     "id": "vcia",
     "name": "VCIA",
     "kind": "city",
-    "parent": "vice-dale-county",
+    "county": "vice-dale-county",
     "x": -2296.4,
     "y": -713.2,
     "n": 43
@@ -327,17 +350,17 @@
     "id": "gellhorn-raceway",
     "name": "Gellhorn Raceway",
     "kind": "city",
-    "parent": "kelly-county",
-    "inferred": true,
+    "county": "kelly-county",
     "x": -6462.1,
     "y": 1983,
-    "n": 66
+    "n": 66,
+    "inferred": true
   },
   {
     "id": "riquezas-keys",
     "name": "Riquezas Keys",
     "kind": "key",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -8082.5,
     "y": -5418.8,
     "n": 1
@@ -346,7 +369,7 @@
     "id": "permit-keys",
     "name": "Permit Keys",
     "kind": "key",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -5773.6,
     "y": -6359.9,
     "n": 1
@@ -355,7 +378,7 @@
     "id": "goose-key",
     "name": "Goose Key",
     "kind": "key",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -6600.4,
     "y": -6379.6,
     "n": 3
@@ -364,7 +387,7 @@
     "id": "maroon-key",
     "name": "Maroon Key",
     "kind": "key",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -4376.6,
     "y": -6863.7,
     "n": 5
@@ -373,7 +396,7 @@
     "id": "abismo-key",
     "name": "Abismo Key",
     "kind": "key",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -4986.2,
     "y": -7310.1,
     "n": 9
@@ -382,25 +405,25 @@
     "id": "shoeless-keys",
     "name": "Shoeless Keys",
     "kind": "key",
-    "parent": "mariana-county",
-    "x": -2413.8,
-    "y": -4859.3,
+    "county": "mariana-county",
+    "x": -1916.1,
+    "y": -4545.9,
     "n": 1
   },
   {
     "id": "corsair-key",
     "name": "Corsair Key",
     "kind": "key",
-    "parent": "mariana-county",
-    "x": -1254,
-    "y": -4532.5,
+    "county": "mariana-county",
+    "x": -919.6,
+    "y": -4186.7,
     "n": 1
   },
   {
     "id": "bobcat-key",
     "name": "Bobcat Key",
     "kind": "key",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -6446,
     "y": -2003,
     "n": 2
@@ -409,121 +432,108 @@
     "id": "catalan-key",
     "name": "Catalan Key",
     "kind": "key",
-    "parent": "vice-dale-county",
-    "x": -154.4,
-    "y": -2032.2,
+    "county": "vice-dale-county",
+    "x": -7.4,
+    "y": -2187.5,
     "n": 34
   },
   {
     "id": "gloriana-key",
     "name": "Gloriana Key",
     "kind": "key",
-    "parent": "vice-dale-county",
-    "x": 617.7,
-    "y": -1629.1,
+    "county": "vice-dale-county",
+    "x": 1058.9,
+    "y": -1791.6,
     "n": 52
   },
   {
     "id": "starfish-island",
     "name": "Starfish Island",
     "kind": "key",
-    "parent": "vice-dale-county",
-    "inferred": true,
-    "x": 777.4,
-    "y": 469.8,
+    "county": "vice-dale-county",
+    "x": 846,
+    "y": 478,
     "n": 10
   },
   {
     "id": "dalton-island",
     "name": "Dalton Island",
     "kind": "key",
-    "parent": "vice-dale-county",
-    "x": 1737.6,
-    "y": -1354.8,
+    "county": "vice-dale-county",
+    "x": 1984,
+    "y": -1197.9,
     "n": 40
   },
   {
     "id": "leaf-links",
     "name": "Leaf Links",
     "kind": "key",
-    "parent": "leonard-county",
-    "x": 464.5,
-    "y": 2425.8,
+    "county": "leonard-county",
+    "x": 645.8,
+    "y": 2522.7,
     "n": 16
   },
   {
     "id": "rialto-islands",
     "name": "Rialto Islands",
     "kind": "key",
-    "parent": "vice-dale-county",
-    "inferred": true,
-    "x": 495.2,
-    "y": 1252.7,
-    "n": 77
+    "county": "vice-dale-county",
+    "x": 586.6,
+    "y": 1478.3,
+    "n": 77,
+    "inferred": true
   },
   {
     "id": "hyde-island",
     "name": "Hyde Island",
     "kind": "key",
-    "parent": "lummox-county",
-    "x": -2755.8,
-    "y": 8830.6,
+    "county": "lummox-county",
+    "x": -2413.3,
+    "y": 8915.2,
     "n": 1
   },
   {
     "id": "vespucci-island",
     "name": "Vespucci Island",
     "kind": "key",
-    "parent": "vice-dale-county",
-    "inferred": true,
-    "x": 900,
-    "y": 200,
+    "county": "vice-dale-county",
+    "x": 640,
+    "y": 1066.5,
     "source": "fallback"
   },
   {
     "id": "salton-memorial-island",
     "name": "Salton Memorial Island",
     "kind": "key",
-    "parent": "vice-dale-county",
-    "inferred": true,
-    "x": 812.3,
-    "y": 935.2,
+    "county": "vice-dale-county",
+    "x": 875.1,
+    "y": 918.2,
     "n": 1
   },
   {
     "id": "waxman-island",
     "name": "Waxman Island",
     "kind": "key",
-    "parent": "vice-dale-county",
-    "inferred": true,
-    "x": 1100,
-    "y": 350,
+    "county": "vice-dale-county",
+    "x": 632,
+    "y": 69.8,
     "source": "fallback"
   },
   {
     "id": "tequesta-retreat",
     "name": "Tequesta Retreat",
-    "kind": "key",
-    "parent": "vice-dale-county",
-    "x": -208,
-    "y": -1076.1,
+    "kind": "district",
+    "parent": "vice-city",
+    "county": "vice-dale-county",
+    "x": -55.5,
+    "y": -1087.2,
     "n": 18
-  },
-  {
-    "id": "tequesta-key",
-    "name": "Tequesta Key",
-    "kind": "key",
-    "parent": "vice-dale-county",
-    "inferred": true,
-    "x": -280,
-    "y": -1065,
-    "source": "fallback"
   },
   {
     "id": "lake-leonida",
     "name": "Lake Leonida",
     "kind": "water",
-    "parent": "leonard-county",
+    "county": "leonard-county",
     "x": -1975.2,
     "y": 4731.9,
     "n": 1
@@ -532,8 +542,7 @@
     "id": "cottonmouth-lake",
     "name": "Cottonmouth Lake",
     "kind": "water",
-    "parent": "mariana-county",
-    "inferred": true,
+    "county": "mariana-county",
     "x": -3480.2,
     "y": -4788,
     "n": 1
@@ -542,26 +551,27 @@
     "id": "catalan-bay",
     "name": "Catalan Bay",
     "kind": "water",
-    "parent": "vice-dale-county",
-    "x": 1223,
-    "y": -927,
+    "county": "vice-dale-county",
+    "x": 1426,
+    "y": -880,
     "source": "fallback"
   },
   {
     "id": "peregrine-bay",
     "name": "Peregrine Bay",
     "kind": "water",
-    "parent": "vice-dale-county",
-    "inferred": true,
-    "x": -1625.6,
-    "y": -3413.7,
-    "n": 17
+    "county": "vice-dale-county",
+    "x": -1372.3,
+    "y": -4298.7,
+    "fontScale": 1.4,
+    "n": 17,
+    "inferred": true
   },
   {
     "id": "gambit-bay",
     "name": "Gambit Bay",
     "kind": "water",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -2779.3,
     "y": -5237.1,
     "n": 1
@@ -570,18 +580,17 @@
     "id": "wetman-bay",
     "name": "Wetman Bay",
     "kind": "water",
-    "parent": "mariana-county",
-    "inferred": true,
+    "county": "mariana-county",
     "x": -4381.2,
     "y": -4770.4,
-    "n": 1
+    "n": 1,
+    "inferred": true
   },
   {
     "id": "peacock-bay",
     "name": "Peacock Bay",
     "kind": "water",
-    "parent": "vice-dale-county",
-    "inferred": true,
+    "county": "vice-dale-county",
     "x": -1194.8,
     "y": -1899.4,
     "n": 88
@@ -590,7 +599,7 @@
     "id": "san-malo-bay",
     "name": "San Malo Bay",
     "kind": "water",
-    "parent": "lummox-county",
+    "county": "lummox-county",
     "x": -5782.7,
     "y": 7101.8,
     "n": 1
@@ -599,7 +608,7 @@
     "id": "capri-sound",
     "name": "Capri Sound",
     "kind": "water",
-    "parent": "kelly-county",
+    "county": "kelly-county",
     "x": -7367.1,
     "y": 966.2,
     "n": 1
@@ -608,17 +617,17 @@
     "id": "tola-bay",
     "name": "Tola Bay",
     "kind": "water",
-    "parent": "mariana-county",
-    "inferred": true,
+    "county": "mariana-county",
     "x": -6258.4,
     "y": -1255.1,
-    "n": 1
+    "n": 1,
+    "inferred": true
   },
   {
     "id": "leonida-bay",
     "name": "Leonida Bay",
     "kind": "water",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -5200,
     "y": -5600,
     "source": "fallback"
@@ -627,7 +636,7 @@
     "id": "leonida-straits",
     "name": "Leonida Straits",
     "kind": "water",
-    "parent": "mariana-county",
+    "county": "mariana-county",
     "x": -2609,
     "y": -8000,
     "n": 1
@@ -637,7 +646,7 @@
     "name": "Downtown",
     "kind": "district",
     "parent": "vice-city",
-    "inferred": true,
+    "county": "vice-dale-county",
     "x": -662.1,
     "y": -102.3,
     "n": 140
@@ -647,6 +656,7 @@
     "name": "Little Cuba",
     "kind": "district",
     "parent": "vice-city",
+    "county": "vice-dale-county",
     "x": -1199.9,
     "y": 75.2,
     "n": 75
@@ -656,6 +666,7 @@
     "name": "Tisha-Wocka",
     "kind": "district",
     "parent": "vice-city",
+    "county": "vice-dale-county",
     "x": -2700.8,
     "y": 775.4,
     "n": 2
@@ -664,20 +675,19 @@
     "id": "ocean-beach",
     "name": "Ocean Beach",
     "kind": "district",
-    "parent": "vice-beach",
-    "inferred": true,
-    "x": 1743.3,
-    "y": 702,
+    "parent": "vice-city",
+    "county": "vice-dale-county",
+    "x": 1996,
+    "y": 325.8,
     "n": 360
   },
   {
     "id": "washington-beach",
     "name": "Washington Beach",
-    "kind": "district",
-    "parent": "vice-beach",
-    "inferred": true,
-    "x": 1702.2,
-    "y": 2182.7,
+    "kind": "area",
+    "county": "leonard-county",
+    "x": 2045.1,
+    "y": 1900.2,
     "n": 43
   },
   {
@@ -685,8 +695,9 @@
     "name": "Rockridge",
     "kind": "district",
     "parent": "vice-city",
-    "x": -1274.6,
-    "y": 854.3,
+    "county": "vice-dale-county",
+    "x": -1104.8,
+    "y": 895.6,
     "n": 85
   },
   {
@@ -694,8 +705,9 @@
     "name": "Crosstown",
     "kind": "district",
     "parent": "vice-city",
-    "x": -636.1,
-    "y": 1156.7,
+    "county": "vice-dale-county",
+    "x": -482.6,
+    "y": 765.2,
     "n": 99
   },
   {
@@ -703,8 +715,9 @@
     "name": "Stockyard",
     "kind": "district",
     "parent": "vice-city",
-    "x": -341.6,
-    "y": 1797.7,
+    "county": "vice-dale-county",
+    "x": -185.6,
+    "y": 1820.4,
     "n": 48
   },
   {
@@ -712,8 +725,9 @@
     "name": "La Perle",
     "kind": "district",
     "parent": "vice-city",
-    "x": -961,
-    "y": 1455.3,
+    "county": "vice-dale-county",
+    "x": -850.3,
+    "y": 1506.5,
     "n": 62
   },
   {
@@ -721,8 +735,9 @@
     "name": "Tequesta",
     "kind": "district",
     "parent": "vice-city",
-    "x": -752.2,
-    "y": -1102.1,
+    "county": "vice-dale-county",
+    "x": -824.8,
+    "y": -1118.3,
     "n": 92
   },
   {
@@ -730,6 +745,7 @@
     "name": "Southside",
     "kind": "district",
     "parent": "vice-city",
+    "county": "vice-dale-county",
     "x": -1790.9,
     "y": -2071.4,
     "n": 100
@@ -739,6 +755,7 @@
     "name": "Salton",
     "kind": "district",
     "parent": "vice-city",
+    "county": "vice-dale-county",
     "x": -1463.5,
     "y": -500.9,
     "n": 154
@@ -748,8 +765,9 @@
     "name": "Bayside",
     "kind": "district",
     "parent": "vice-city",
-    "x": -348.9,
-    "y": 1041.2,
+    "county": "vice-dale-county",
+    "x": -196.9,
+    "y": 1368.1,
     "n": 40
   },
   {
@@ -757,6 +775,7 @@
     "name": "Balsero",
     "kind": "district",
     "parent": "vice-city",
+    "county": "vice-dale-county",
     "x": -1854.7,
     "y": 601,
     "n": 54
@@ -766,28 +785,74 @@
     "name": "Shoreline",
     "kind": "district",
     "parent": "vice-city",
-    "inferred": true,
+    "county": "vice-dale-county",
     "x": -242.2,
     "y": 101.1,
-    "n": 19
+    "n": 19,
+    "inferred": true
   },
   {
     "id": "vice-decor-district",
-    "name": "Vice Decor District",
+    "name": "Decor District",
     "kind": "district",
-    "parent": "leonard-county",
-    "x": -215.9,
-    "y": 2170,
-    "n": 42
+    "parent": "vice-city",
+    "county": "vice-dale-county",
+    "x": -140.3,
+    "y": 2168.3,
+    "n": 42,
+    "inferred": true
   },
   {
     "id": "peacock-estates",
     "name": "Peacock Estates",
     "kind": "district",
     "parent": "vice-city",
-    "inferred": true,
+    "county": "vice-dale-county",
     "x": -1300,
     "y": -2300,
-    "source": "fallback"
+    "source": "fallback",
+    "inferred": true
+  },
+  {
+    "id": "saint-attaway-islands",
+    "name": "SAINT ATTAWAY ISLANDS",
+    "kind": "key",
+    "county": "lummox-county",
+    "x": -3008.7,
+    "y": 8541.8
+  },
+  {
+    "id": "frampton-islands",
+    "name": "FRAMPTON ISLANDS",
+    "kind": "key",
+    "county": "lummox-county",
+    "x": -1321.5,
+    "y": 8261.7
+  },
+  {
+    "id": "east-lummox-county",
+    "name": "EAST LUMMOX COUNTY",
+    "kind": "key",
+    "parent": "lummox-county",
+    "county": "lummox-county",
+    "x": -1290.6,
+    "y": 7526.8
+  },
+  {
+    "id": "little-hardin-island",
+    "name": "LITTLE HARDIN ISLAND",
+    "kind": "city",
+    "county": "leonard-county",
+    "x": 585.3,
+    "y": 6007.3
+  },
+  {
+    "id": "vinewood-beach",
+    "name": "VINEWOOD BEACH",
+    "kind": "city",
+    "county": "leonard-county",
+    "x": 793.8,
+    "y": 4241.4,
+    "inferred": true
   }
 ]

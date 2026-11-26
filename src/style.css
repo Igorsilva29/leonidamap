@@ -104,6 +104,12 @@ body.is-label-placing #map {
   top: 50%;
   transform: translate(-50%, -50%);
   white-space: nowrap;
+  /* Várias linhas: cada linha centralizada em relação às outras. */
+  text-align: center;
+  line-height: 1.15;
+  /* Camadas por zoom: o JS define --fade (0–1); a transição suaviza entrar/sair. */
+  opacity: var(--fade, 1);
+  transition: opacity 0.45s ease;
   font-family: var(--font-display);
   pointer-events: none;
   -webkit-font-smoothing: antialiased;
@@ -127,6 +133,21 @@ body.is-label-editing .map-label.is-selected .map-label__text {
   padding: 0.1rem 0.35rem;
 }
 
+/* Edição direto no texto (duplo clique / F2) */
+body.is-label-editing .map-label .map-label__text.is-inline-editing {
+  cursor: text;
+  white-space: pre;
+  min-width: 1ch;
+  caret-color: var(--accent);
+  user-select: text;
+  -webkit-user-select: text;
+  background: rgba(12, 20, 28, 0.7);
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+  padding: 0.1rem 0.35rem;
+}
+
 body.is-label-editing .leaflet-marker-dragging .map-label,
 body.is-label-editing .map-label:active,
 body.is-label-editing .map-label:active .map-label__text {
@@ -135,9 +156,10 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Condado — maior, CAPS, branco (poster) */
 .map-label--county .map-label__text {
-  font-size: clamp(13px, 1.7vw, 18px);
+  font-size: calc(clamp(13px, 1.7vw, 18px) * var(--label-scale, 1));
   font-weight: 800;
   letter-spacing: 0.18em;
+  padding-left: 0.18em; /* compensa o espaço final do letter-spacing */
   text-transform: uppercase;
   color: #ffffff;
   text-shadow:
@@ -149,9 +171,10 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Região / cidade grande — CAPS branco */
 .map-label--region .map-label__text {
-  font-size: clamp(12px, 1.4vw, 15px);
+  font-size: calc(clamp(12px, 1.4vw, 15px) * var(--label-scale, 1));
   font-weight: 750;
   letter-spacing: 0.12em;
+  padding-left: 0.12em; /* compensa o espaço final do letter-spacing */
   text-transform: uppercase;
   color: #f7fbff;
   text-shadow:
@@ -163,9 +186,10 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Cidade / vila — Title Case */
 .map-label--city .map-label__text {
-  font-size: clamp(11px, 1.15vw, 13px);
+  font-size: calc(clamp(11px, 1.15vw, 13px) * var(--label-scale, 1));
   font-weight: 700;
   letter-spacing: 0.02em;
+  padding-left: 0.02em; /* compensa o espaço final do letter-spacing */
   text-transform: none;
   color: #ffffff;
   text-shadow:
@@ -175,12 +199,13 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Área natural / parque — CAPS espaçado, mais suave */
 .map-label--area .map-label__text {
-  font-size: clamp(9px, 1vw, 11px);
+  font-size: calc(clamp(9px, 1vw, 11px) * var(--label-scale, 1));
   font-weight: 650;
   letter-spacing: 0.16em;
+  padding-left: 0.16em; /* compensa o espaço final do letter-spacing */
   text-transform: uppercase;
   color: #e8f0e4;
-  opacity: 0.9;
+  opacity: calc(0.9 * var(--fade, 1));
   text-shadow:
     0 1px 3px rgba(0, 0, 0, 0.85),
     0 0 2px #000;
@@ -188,12 +213,13 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Bairro — menor, CAPS leves */
 .map-label--district .map-label__text {
-  font-size: clamp(9px, 0.95vw, 11px);
+  font-size: calc(clamp(9px, 0.95vw, 11px) * var(--label-scale, 1));
   font-weight: 650;
   letter-spacing: 0.06em;
+  padding-left: 0.06em; /* compensa o espaço final do letter-spacing */
   text-transform: uppercase;
   color: #eef3f8;
-  opacity: 0.92;
+  opacity: calc(0.92 * var(--fade, 1));
   text-shadow:
     0 1px 2px rgba(0, 0, 0, 0.9),
     0 0 1px #000;
@@ -201,9 +227,10 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Keys / ilhas — dourado do poster */
 .map-label--key .map-label__text {
-  font-size: clamp(9px, 0.95vw, 11px);
+  font-size: calc(clamp(9px, 0.95vw, 11px) * var(--label-scale, 1));
   font-weight: 700;
   letter-spacing: 0.08em;
+  padding-left: 0.08em; /* compensa o espaço final do letter-spacing */
   text-transform: uppercase;
   color: #f0d48a;
   text-shadow:
@@ -214,13 +241,14 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Água — itálico ciano */
 .map-label--water .map-label__text {
-  font-size: clamp(9px, 0.95vw, 11px);
+  font-size: calc(clamp(9px, 0.95vw, 11px) * var(--label-scale, 1));
   font-weight: 600;
   font-style: italic;
   letter-spacing: 0.04em;
+  padding-left: 0.04em; /* compensa o espaço final do letter-spacing */
   text-transform: none;
   color: #b7e7f5;
-  opacity: 0.88;
+  opacity: calc(0.88 * var(--fade, 1));
   text-shadow:
     0 1px 2px rgba(0, 40, 60, 0.85),
     0 0 1px rgba(0, 0, 0, 0.7);
@@ -383,7 +411,8 @@ body.is-label-editing .map-label:active .map-label__text {
 }
 
 .editor-form input,
-.editor-form select {
+.editor-form select,
+.editor-form textarea {
   appearance: none;
   border: 1px solid var(--line);
   background: rgba(0, 0, 0, 0.25);
@@ -405,6 +434,47 @@ body.is-label-editing .map-label:active .map-label__text {
   margin: 0;
   font-size: 0.75rem;
   color: var(--accent);
+}
+
+.editor-hint kbd {
+  padding: 0 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: inherit;
+  font-size: 0.72rem;
+  color: var(--ink);
+}
+
+.editor-form textarea {
+  font-family: inherit;
+  line-height: 1.25;
+  resize: vertical;
+  min-height: 2.9rem;
+}
+
+.editor-form input[type="range"] {
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.editor-font-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.editor-font-row input {
+  flex: 1;
+}
+
+.editor-font-row output {
+  min-width: 2.6rem;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .editor-panel button.primary {

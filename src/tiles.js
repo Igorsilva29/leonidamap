@@ -56,5 +56,19 @@ export function createGtaTileLayer(tileSetId) {
 
   layer.getTileUrl = (coords) => buildTileUrl(tileSetId, coords);
 
+  // Erro passageiro (rede, CDN, servidor reiniciando): tenta de novo algumas vezes
+  // em vez de deixar o tile em branco até o próximo zoom.
+  const MAX_RETRIES = 3;
+  layer.on("tileerror", (event) => {
+    const { tile, coords } = event;
+    const attempt = (tile._retries || 0) + 1;
+    if (attempt > MAX_RETRIES) return;
+    tile._retries = attempt;
+    setTimeout(() => {
+      if (!tile.isConnected) return; // tile já foi descartado pelo mapa
+      tile.src = buildTileUrl(tileSetId, coords);
+    }, 800 * attempt);
+  });
+
   return layer;
 }

@@ -11,7 +11,7 @@ import {
   MIN_ZOOM,
 } from "./config.js";
 import { GtaCRS } from "./crs.js";
-import { createLabelManager } from "./labels.js";
+import { cleanName, createLabelManager, flatName } from "./labels.js";
 import { createGtaTileLayer } from "./tiles.js";
 
 const map = L.map("map", {
@@ -56,6 +56,12 @@ const deleteBtn = document.querySelector("[data-delete-label]");
 const saveBtn = document.querySelector("[data-save-labels]");
 const saveStatus = document.querySelector("[data-save-status]");
 const zoomInfo = document.querySelector("[data-zoom-info]");
+const breakBtn = document.querySelector("[data-toggle-break]");
+const fontValue = document.querySelector("[data-font-value]");
+
+function showFontValue(scale) {
+  if (fontValue) fontValue.textContent = `${Math.round(scale * 100)}%`;
+}
 
 const KIND_LABEL = {
   county: "Condado",
@@ -93,25 +99,42 @@ function fillParentOptions(item) {
   select.value = item?.parent || "";
 }
 
+function fillCountyOptions(item) {
+  const select = editorForm?.elements?.county;
+  if (!select) return;
+  if (document.activeElement === select) return;
+  select.replaceChildren(new Option("— nenhum —", ""));
+  for (const option of labels.getCountyOptions()) {
+    select.add(new Option(option.name, option.id));
+  }
+  select.value = item?.county || "";
+}
+
 /** Atualiza só o texto de zoom/pai, sem mexer nos campos que o usuário digita. */
 function fillInfo(item) {
   if (!item) {
     if (zoomInfo) zoomInfo.textContent = "";
     return;
   }
-  const zoom = labels.getEffectiveMinZoom(item);
+  const { min, max } = labels.getZoomRange(item);
   const parentName = labels.getParentName(item);
-  const manual = typeof item.minZoom === "number";
+  const countyName = labels.getCountyName(item);
+  const manualMin = typeof item.minZoom === "number";
+  const manualMax = typeof item.maxZoom === "number";
   if (zoomInfo) {
-    zoomInfo.textContent = `Aparece a partir do zoom ${zoom}${
-      manual ? " (manual)" : " (automático: tipo + pai)"
-    }.`;
+    const appears = `Aparece no zoom ${min}${manualMin ? " (manual)" : ""}`;
+    const fades =
+      max === null
+        ? "nunca some (não tem filhos)"
+        : `começa a sumir no zoom ${max}${manualMax ? " (manual)" : " (contém outros nomes)"}`;
+    zoomInfo.textContent = `${appears} · ${fades}.`;
   }
   if (editorStatus) {
     editorStatus.textContent =
-      `Selecionado: ${item.name}` +
+      `Selecionado: ${flatName(item.name)}` +
+      (countyName ? ` · em ${countyName}` : "") +
       (parentName ? ` · pai: ${parentName}` : " · sem pai") +
-      (item.inferred ? " · pai inferido, confira" : "") +
+      (item.inferred ? " · associação inferida, confira" : "") +
       " · arraste no mapa para mover";
   }
 }
@@ -139,6 +162,10 @@ function fillForm(item) {
     fields.x.value = "";
     fields.y.value = "";
     fields.minZoom.value = "";
+    fields.maxZoom.value = "";
+    fields.fontScale.value = 1;
+    showFontValue(1);
+    fillCountyOptions(null);
     fillParentOptions(null);
     fillInfo(null);
     editorForm.setAttribute("data-empty", "true");
@@ -151,6 +178,10 @@ function fillForm(item) {
   setField(fields.x, item.x);
   setField(fields.y, item.y);
   setField(fields.minZoom, typeof item.minZoom === "number" ? item.minZoom : "");
+  setField(fields.maxZoom, typeof item.maxZoom === "number" ? item.maxZoom : "");
+  setField(fields.fontScale, item.fontScale ?? 1);
+  showFontValue(item.fontScale ?? 1);
+  fillCountyOptions(item);
   fillParentOptions(item);
   fillInfo(item);
 }
@@ -198,7 +229,7 @@ editToggle?.addEventListener("change", () => {
     legendEl?.setAttribute("hidden", "");
     if (editorHint) {
       editorHint.innerHTML =
-        "Clique num nome para editar. Arraste para reposicionar. Use <strong>Novo nome</strong> e clique no mapa.";
+        "Clique num nome para selecionar e arraste para reposicionar. <strong>Duplo clique</strong> (ou <kbd>F2</kbd>) edita o texto direto no mapa: <kbd>Enter</kbd> quebra a linha, clicar fora confirma, <kbd>Esc</kbd> cancela. Com o nome selecionado, <kbd>Enter</kbd> alterna 1 / 2 linhas e <kbd>+</kbd> / <kbd>−</kbd> mudam o tamanho. Use <strong>Novo nome</strong> e clique no mapa.";
     }
   } else {
     labels.setPlacing(false);
@@ -228,18 +259,22 @@ addBtn?.addEventListener("click", () => {
 editorForm?.addEventListener("input", () => {
   if (!labels.getSelected() || !editorForm) return;
   const data = new FormData(editorForm);
-  const name = String(data.get("name") || "").trim();
+  const name = cleanName(data.get("name"));
   const kind = String(data.get("kind") || "city");
   const x = Number(data.get("x"));
   const y = Number(data.get("y"));
   if (!name || Number.isNaN(x) || Number.isNaN(y)) return;
   const rawZoom = String(data.get("minZoom") ?? "").trim();
+  const rawMaxZoom = String(data.get("maxZoom") ?? "").trim();
   labels.updateSelected({
+    maxZoom: rawMaxZoom === "" ? null : Number(rawMaxZoom),
     name,
     kind,
     x,
     y,
+    fontScale: Number(data.get("fontScale")) || 1,
     parent: String(data.get("parent") || "") || null,
+    county: String(data.get("county") || "") || null,
     minZoom: rawZoom === "" ? null : Number(rawZoom),
   });
 });
@@ -259,7 +294,7 @@ resetBtn?.addEventListener("click", () => {
 
 deleteBtn?.addEventListener("click", () => {
   if (!labels.getSelected()) return;
-  if (confirm(`Apagar “${labels.getSelected().name}”?`)) {
+  if (confirm(`Apagar “${flatName(labels.getSelected().name)}”?`)) {
     labels.removeSelected();
     fillForm(null);
   }
@@ -270,13 +305,53 @@ editorForm?.addEventListener("submit", (event) => {
   if (!labels.getSelected()) return;
   const data = new FormData(editorForm);
   labels.updateSelected({
-    name: String(data.get("name") || "").trim() || "Sem nome",
+    name: cleanName(data.get("name")) || "Sem nome",
     kind: String(data.get("kind") || "city"),
     x: Number(data.get("x")),
     y: Number(data.get("y")),
     parent: String(data.get("parent") || "") || null,
+    county: String(data.get("county") || "") || null,
   });
 });
+
+breakBtn?.addEventListener("click", () => labels.toggleLineBreak());
+
+/**
+ * Atalhos com um nome selecionado (modo edição), fora de campos de texto:
+ *   Enter → alterna 1 / 2 linhas   ·   + / − → tamanho do texto
+ *   F2 (ou duplo clique no nome) → editar o texto direto no mapa
+ * Em fase de captura para o Leaflet não usar +/− como zoom do mapa.
+ */
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (!labels.isEditing() || !labels.getSelected()) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const target = event.target;
+    const tag = target?.tagName;
+    const typing =
+      tag === "INPUT" ||
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      tag === "BUTTON" ||
+      target?.isContentEditable;
+    if (typing) return;
+
+    let handled = true;
+    if (event.key === "Enter") labels.toggleLineBreak();
+    else if (event.key === "F2") labels.startInlineEdit();
+    else if (event.key === "+" || event.key === "=") labels.adjustFontScale(0.1);
+    else if (event.key === "-" || event.key === "_") labels.adjustFontScale(-0.1);
+    else handled = false;
+
+    if (handled) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
+  true,
+);
 
 const coordHud = L.control({ position: "bottomleft" });
 coordHud.onAdd = () => {

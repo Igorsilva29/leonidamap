@@ -45,7 +45,10 @@
         <h2>Editor de nomes</h2>
         <p class="editor-hint" data-editor-hint>
           Ative <strong>Editar</strong>, clique num nome para selecionar e
-          arraste para reposicionar.
+          arraste para reposicionar. <strong>Duplo clique</strong> (ou
+          <kbd>F2</kbd>) edita o texto direto no mapa. Com o nome
+          selecionado, <kbd>Enter</kbd> alterna 1 / 2 linhas e
+          <kbd>+</kbd> / <kbd>−</kbd> mudam o tamanho.
         </p>
 
         <div class="editor-toolbar">
@@ -63,7 +66,30 @@
         <form class="editor-form" data-editor-form>
           <label>
             Nome
-            <input type="text" name="name" placeholder="Ex.: Catalan Bay" />
+            <textarea
+              name="name"
+              rows="2"
+              placeholder="Ex.: Catalan Bay"
+            ></textarea>
+          </label>
+
+          <div class="editor-actions">
+            <button type="button" data-toggle-break>1 / 2 linhas (Enter)</button>
+          </div>
+
+          <label>
+            Tamanho do texto
+            <span class="editor-font-row">
+              <input
+                type="range"
+                name="fontScale"
+                min="0.5"
+                max="3"
+                step="0.05"
+                value="1"
+              />
+              <output data-font-value>100%</output>
+            </span>
           </label>
 
           <label>
@@ -80,7 +106,14 @@
           </label>
 
           <label>
-            Pertence a (pai)
+            Localizado em (condado)
+            <select name="county">
+              <option value="">— nenhum —</option>
+            </select>
+          </label>
+
+          <label>
+            Subordinado a (pai)
             <select name="parent">
               <option value="">— nenhum —</option>
             </select>
@@ -94,6 +127,17 @@
               step="0.25"
               min="-0.5"
               max="8"
+              placeholder="automático"
+            />
+          </label>
+          <label>
+            Some a partir do zoom (opcional)
+            <input
+              type="number"
+              name="maxZoom"
+              step="0.25"
+              min="-0.5"
+              max="9"
               placeholder="automático"
             />
           </label>

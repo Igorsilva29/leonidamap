@@ -17,7 +17,7 @@ export const LABEL_KINDS = [
 
 /** Zoom mínimo padrão por tipo (usado quando o nome não tem `minZoom` próprio). */
 const MIN_ZOOM = {
-  county: 0.25,
+  county: -1, // sempre presente na visão geral
   region: 0.75,
   city: 1.5,
   area: 1.75,
@@ -29,6 +29,30 @@ const MIN_ZOOM = {
 /** Um filho nunca aparece antes do pai: zoom do pai + este passo. */
 const PARENT_STEP = 0.25;
 
+/**
+ * Camadas: um nome que CONTÉM outros (condado → cidades, cidade → bairros) some
+ * quando você "entra" nele e os filhos assumem. Nomes sem filhos nunca somem.
+ * Zoom em que o nome começa a sumir, por tipo (some por completo FADE_OUT_WIDTH depois):
+ */
+const FADE_OUT_START = {
+  county: 1.75, // ~metade da ilha na tela: já está "dentro" do condado
+  region: 3.5,
+  city: 3.5,
+  area: 3.75,
+  district: 5,
+  key: 5,
+  water: 5,
+};
+const FADE_IN_WIDTH = 0.5;
+const FADE_OUT_WIDTH = 0.75;
+
+function smoothstep(from, to, value) {
+  if (value <= from) return 0;
+  if (value >= to) return 1;
+  const t = (value - from) / (to - from);
+  return t * t * (3 - 2 * t);
+}
+
 const Z_INDEX = {
   county: 500,
   region: 400,
@@ -38,6 +62,28 @@ const Z_INDEX = {
   key: 150,
   water: 100,
 };
+
+const FONT_SCALE_MIN = 0.5;
+const FONT_SCALE_MAX = 4;
+
+function clampScale(value) {
+  return +Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, value)).toFixed(2);
+}
+
+/** Normaliza quebras (\r\n → \n), apara cada linha e descarta linhas vazias. */
+export function cleanName(raw) {
+  return String(raw ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Nome sem quebras de linha (para listas, busca e mensagens). */
+export function flatName(name) {
+  return String(name).replace(/\s*\n\s*/g, " ");
+}
 
 /** Última versão do labels.json (atualizada via HMR depois de "Salvar no projeto"). */
 let seed = seedLabels;
@@ -69,11 +115,19 @@ function normalize(raw, taken) {
     name,
     kind: raw.kind || "city",
     parent: raw.parent || null,
+    county: raw.county || null,
     x: Number(raw.x),
     y: Number(raw.y),
   };
   if (Number.isFinite(Number(raw.minZoom)) && raw.minZoom !== null) {
     item.minZoom = Number(raw.minZoom);
+  }
+  if (raw.maxZoom != null && Number.isFinite(Number(raw.maxZoom))) {
+    item.maxZoom = Number(raw.maxZoom);
+  }
+  if (raw.fontScale != null && Number.isFinite(Number(raw.fontScale))) {
+    const scale = clampScale(Number(raw.fontScale));
+    if (scale !== 1) item.fontScale = scale;
   }
   if (raw.n != null) item.n = raw.n;
   if (raw.source) item.source = raw.source;
@@ -88,6 +142,7 @@ function normalizeAll(list) {
   const ids = new Set(items.map((item) => item.id));
   for (const item of items) {
     if (item.parent && !ids.has(item.parent)) item.parent = null;
+    if (item.county && !ids.has(item.county)) item.county = null;
   }
   return items;
 }
@@ -110,7 +165,17 @@ function readJSON(key) {
 /** Rascunho local (edições ainda não salvas no projeto). */
 function loadStored() {
   const current = readJSON(STORAGE_KEY);
-  if (current) return normalizeAll(current);
+  if (current) {
+    // Rascunho criado antes do campo `county`: completa a partir do arquivo.
+    const seedById = new Map(seed.map((item) => [item.id, item]));
+    return normalizeAll(
+      current.map((item) =>
+        item.county === undefined && seedById.get(item.id)?.county
+          ? { ...item, county: seedById.get(item.id).county }
+          : item,
+      ),
+    );
+  }
 
   // Migra rascunho antigo (sem id/parent): reaproveita id/parent do arquivo pelo nome.
   const legacy = readJSON(LEGACY_STORAGE_KEY);
@@ -118,7 +183,13 @@ function loadStored() {
   const seedByName = new Map(seed.map((item) => [item.name, item]));
   const merged = legacy.map((item) => {
     const base = seedByName.get(item.name) || {};
-    return { ...base, ...item, id: base.id, parent: base.parent };
+    return {
+      ...base,
+      ...item,
+      id: base.id,
+      parent: base.parent,
+      county: base.county,
+    };
   });
   const items = normalizeAll(merged);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
@@ -137,9 +208,13 @@ function escapeHtml(value) {
 function labelIcon(item, { selected = false, editing = false } = {}) {
   const selectedClass = selected ? " is-selected" : "";
   const editingClass = editing ? " is-editing" : "";
+  const scaleStyle = item.fontScale
+    ? ` style="--label-scale:${item.fontScale}"`
+    : "";
+  const text = escapeHtml(item.name).replaceAll("\n", "<br>");
   return L.divIcon({
     className: `map-label map-label--${item.kind}${selectedClass}${editingClass}`,
-    html: `<span class="map-label__text">${escapeHtml(item.name)}</span>`,
+    html: `<span class="map-label__text"${scaleStyle}>${text}</span>`,
     // Área mínima para hit-test no modo edição (o texto real é maior via CSS).
     iconSize: editing ? [48, 20] : [0, 0],
     iconAnchor: editing ? [24, 10] : [0, 0],
@@ -211,14 +286,26 @@ export function createLabelManager(map) {
     return result;
   }
 
+  /** Condados (para o campo "Localizado em"). */
+  function getCountyOptions() {
+    return items
+      .filter((item) => item.kind === "county")
+      .map(({ id, name }) => ({ id, name: flatName(name) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
   /** Candidatos a pai para um item (exclui ele mesmo e seus descendentes). */
   function getParentOptions(id) {
     const blocked = id ? descendantIds(id) : new Set();
     if (id) blocked.add(id);
     return items
       .filter((item) => !blocked.has(item.id))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(({ id: value, name, kind }) => ({ id: value, name, kind }));
+      .map(({ id: value, name, kind }) => ({
+        id: value,
+        name: flatName(name),
+        kind,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   function persist() {
@@ -251,7 +338,14 @@ export function createLabelManager(map) {
     marker.on("click", (e) => {
       if (!editing) return;
       L.DomEvent.stopPropagation(e);
-      select(item.id);
+      if (selectedId !== item.id) select(item.id);
+    });
+
+    // Duplo clique no texto: edita o nome direto no mapa.
+    marker.on("dblclick", (e) => {
+      if (!editing) return;
+      L.DomEvent.stopPropagation(e);
+      startInlineEdit(item.id);
     });
 
     marker.on("dragend", () => {
@@ -263,21 +357,64 @@ export function createLabelManager(map) {
       emitSelect();
     });
 
+    // Marcador recriado / camada reativada: aplica logo o fade atual (sem "piscar").
+    marker.on("add", () => applyFade(marker, fades.get(item.id) ?? 1));
+
     markers.set(item.id, marker);
     return marker;
   }
 
-  function refreshVisibility() {
-    const z = map.getZoom();
+  /** Opacidade atual (0–1) de cada nome, definida pelo zoom. */
+  const fades = new Map();
+
+  function applyFade(marker, value) {
+    marker.getElement()?.style.setProperty("--fade", value.toFixed(3));
+  }
+
+  /** Nomes que contêm outros: condado → o que está nele; qualquer item com filhos (parent). */
+  function containerIds() {
+    const containers = new Set();
+    for (const item of items) {
+      if (item.parent) containers.add(item.parent);
+      else if (item.county) containers.add(item.county);
+    }
+    return containers;
+  }
+
+  /** Zoom em que o nome começa a sumir (null = nunca some). */
+  function fadeOutStart(item, containers, minZoom) {
+    if (typeof item.maxZoom === "number") return item.maxZoom;
+    if (!containers.has(item.id)) return null; // sem filhos: nada "dentro" para entrar
+    return Math.max(FADE_OUT_START[item.kind] ?? 4, minZoom + 1);
+  }
+
+  /** 0–1: aparece com fade a partir do minZoom e some quando o zoom "entra" nos filhos. */
+  function fadeAt(z, item, index, containers) {
+    const minZoom = effectiveMinZoom(item, index);
+    const fadeIn = smoothstep(minZoom - FADE_IN_WIDTH / 2, minZoom + FADE_IN_WIDTH / 2, z);
+    const outStart = fadeOutStart(item, containers, minZoom);
+    const fadeOut =
+      outStart === null ? 1 : 1 - smoothstep(outStart, outStart + FADE_OUT_WIDTH, z);
+    return fadeIn * fadeOut;
+  }
+
+  /** Faixa de zoom em que o nome aparece: { min, max } (max null = não some). */
+  function getZoomRange(item) {
     const index = byId();
+    const min = effectiveMinZoom(item, index);
+    return { min, max: fadeOutStart(item, containerIds(), min) };
+  }
+
+  function refreshVisibility(z = map.getZoom()) {
+    const index = byId();
+    const containers = containerIds();
     for (const item of items) {
       const marker = markers.get(item.id) || rebuildMarker(item);
-      const visible = editing || z >= effectiveMinZoom(item, index);
-      if (visible) {
-        if (!layer.hasLayer(marker)) layer.addLayer(marker);
-      } else if (layer.hasLayer(marker)) {
-        layer.removeLayer(marker);
-      }
+      if (!layer.hasLayer(marker)) layer.addLayer(marker);
+      // Na edição todos aparecem; fora dela, só o que o zoom atual permite.
+      const value = editing ? 1 : fadeAt(z, item, index, containers);
+      fades.set(item.id, value);
+      applyFade(marker, value);
     }
   }
 
@@ -289,22 +426,133 @@ export function createLabelManager(map) {
   }
 
   function select(id) {
+    if (inlineEditId && inlineEditId !== id) finishInlineEdit(true);
     selectedId = id;
-    for (const item of items) rebuildMarker(item);
-    refreshVisibility();
+    // Só troca a classe: recriar os marcadores aqui quebraria o duplo clique.
+    for (const [markerId, marker] of markers) {
+      marker.getElement()?.classList.toggle("is-selected", markerId === id);
+    }
     emitSelect();
+  }
+
+  // ── Edição direto no texto (duplo clique / F2) ──────────────────────────
+  let inlineEditId = null;
+  let inlineCleanup = null;
+
+  /** Lê o texto do elemento editável preservando as quebras de linha. */
+  function readEditableText(root) {
+    let out = "";
+    const walk = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        out += node.textContent;
+      } else if (node.nodeName === "BR") {
+        out += "\n";
+      } else {
+        const block = node.nodeName === "DIV" || node.nodeName === "P";
+        if (block && out && !out.endsWith("\n")) out += "\n";
+        node.childNodes.forEach(walk);
+      }
+    };
+    root.childNodes.forEach(walk);
+    return out;
+  }
+
+  function startInlineEdit(id = selectedId) {
+    if (!editing || !id || inlineEditId === id) return;
+    if (inlineEditId) finishInlineEdit(true);
+    if (selectedId !== id) select(id);
+
+    const item = getSelected();
+    const marker = markers.get(id);
+    const el = marker?.getElement()?.querySelector(".map-label__text");
+    if (!item || !marker || !el) return;
+
+    inlineEditId = id;
+    marker.dragging?.disable();
+    const keyboardWasOn = map.keyboard.enabled();
+    map.keyboard.disable();
+
+    el.classList.add("is-inline-editing");
+    el.textContent = item.name;
+    el.contentEditable = "plaintext-only";
+    if (el.contentEditable !== "plaintext-only") el.contentEditable = "true";
+    // Cliques/arrasto dentro do texto não podem mover o mapa nem o marcador.
+    L.DomEvent.disableClickPropagation(el);
+
+    const onKeyDown = (event) => {
+      event.stopPropagation();
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        finishInlineEdit(true);
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        document.execCommand("insertText", false, "\n");
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        finishInlineEdit(false);
+      }
+    };
+    const onBlur = () => finishInlineEdit(true);
+    el.addEventListener("keydown", onKeyDown);
+    el.addEventListener("blur", onBlur);
+    inlineCleanup = () => {
+      el.removeEventListener("keydown", onKeyDown);
+      el.removeEventListener("blur", onBlur);
+      if (keyboardWasOn) map.keyboard.enable();
+    };
+
+    el.focus();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false); // cursor no fim do texto
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function finishInlineEdit(commit = true) {
+    const id = inlineEditId;
+    if (!id) return;
+    inlineEditId = null;
+
+    const el = markers.get(id)?.getElement()?.querySelector(".map-label__text");
+    const text = el ? cleanName(readEditableText(el)) : "";
+    inlineCleanup?.();
+    inlineCleanup = null;
+
+    const item = items.find((entry) => entry.id === id);
+    if (!item) return;
+    if (commit && text && text !== item.name && selectedId === id) {
+      updateSelected({ name: text }); // recria o marcador com o novo texto
+    } else {
+      rebuildMarker(item); // descarta o que foi digitado
+      refreshVisibility();
+    }
   }
 
   function updateSelected(patch) {
     const item = getSelected();
     if (!item) return null;
-    const { parent, minZoom, ...rest } = patch;
+    const { parent, county, minZoom, maxZoom, fontScale, ...rest } = patch;
     Object.assign(item, rest);
     if ("x" in rest) item.x = +Number(rest.x).toFixed(1);
     if ("y" in rest) item.y = +Number(rest.y).toFixed(1);
+    if ("county" in patch) {
+      const next = county || null;
+      if (next !== item.county) delete item.inferred;
+      item.county = next;
+    }
     if ("parent" in patch) {
       const next = parent || null;
-      if (next !== item.parent) delete item.inferred;
+      if (next !== item.parent) {
+        delete item.inferred;
+        // Quem tem pai herda o condado do pai (o condado segue a hierarquia).
+        const parentItem = next ? items.find((entry) => entry.id === next) : null;
+        if (parentItem) {
+          item.county =
+            parentItem.kind === "county" ? parentItem.id : parentItem.county || item.county;
+        }
+      }
       item.parent = next;
     }
     if ("minZoom" in patch) {
@@ -314,6 +562,21 @@ export function createLabelManager(map) {
         item.minZoom = Number(minZoom);
       }
     }
+    if ("maxZoom" in patch) {
+      if (maxZoom === null || maxZoom === "" || Number.isNaN(Number(maxZoom))) {
+        delete item.maxZoom;
+      } else {
+        item.maxZoom = Number(maxZoom);
+      }
+    }
+    if ("fontScale" in patch) {
+      const scale =
+        fontScale === null || fontScale === "" || Number.isNaN(Number(fontScale))
+          ? 1
+          : clampScale(Number(fontScale));
+      if (scale === 1) delete item.fontScale;
+      else item.fontScale = scale;
+    }
     rebuildMarker(item);
     refreshVisibility();
     persist();
@@ -322,13 +585,56 @@ export function createLabelManager(map) {
     return item;
   }
 
-  function addLabel({ name = "Novo lugar", kind = "city", parent = null, x, y } = {}) {
+  /** Alterna o nome selecionado entre 1 e 2 linhas (quebra no espaço mais central). */
+  function toggleLineBreak() {
+    const item = getSelected();
+    if (!item) return null;
+    if (item.name.includes("\n")) {
+      return updateSelected({ name: flatName(item.name) });
+    }
+    const name = item.name.trim();
+    const middle = name.length / 2;
+    let best = -1;
+    for (let i = 0; i < name.length; i++) {
+      if (name[i] === " " && (best < 0 || Math.abs(i - middle) < Math.abs(best - middle))) {
+        best = i;
+      }
+    }
+    if (best < 0) return item; // palavra única: nada para quebrar
+    return updateSelected({
+      name: `${name.slice(0, best).trim()}\n${name.slice(best + 1).trim()}`,
+    });
+  }
+
+  /** Aumenta/diminui a fonte do nome selecionado (escala sobre o tamanho do tipo). */
+  function adjustFontScale(delta) {
+    const item = getSelected();
+    if (!item) return null;
+    return updateSelected({ fontScale: (item.fontScale ?? 1) + delta });
+  }
+
+  function addLabel({
+    name = "Novo lugar",
+    kind = "city",
+    parent = null,
+    county = null,
+    x,
+    y,
+  } = {}) {
     const taken = new Set(items.map((entry) => entry.id));
+    const parentItem = parent ? items.find((entry) => entry.id === parent) : null;
     const item = {
       id: uniqueId(slugify(name), taken),
       name,
       kind,
       parent,
+      county:
+        county ||
+        (parentItem
+          ? parentItem.kind === "county"
+            ? parentItem.id
+            : parentItem.county || null
+          : null),
       x: +Number(x).toFixed(1),
       y: +Number(y).toFixed(1),
     };
@@ -342,6 +648,7 @@ export function createLabelManager(map) {
   }
 
   function removeSelected() {
+    finishInlineEdit(false);
     const item = getSelected();
     if (!item) return;
     const marker = markers.get(item.id);
@@ -362,6 +669,7 @@ export function createLabelManager(map) {
   }
 
   function setEditing(next) {
+    finishInlineEdit(true);
     editing = Boolean(next);
     placing = false;
     document.body.classList.toggle("is-label-editing", editing);
@@ -380,14 +688,21 @@ export function createLabelManager(map) {
 
   /** Formato gravado no labels.json. */
   function toJSON() {
-    return items.map((item) => ({
+    return serialize(items);
+  }
+
+  function serialize(list) {
+    return list.map((item) => ({
       id: item.id,
       name: item.name,
       kind: item.kind,
       parent: item.parent || undefined,
+      county: item.county || undefined,
       x: item.x,
       y: item.y,
       minZoom: typeof item.minZoom === "number" ? item.minZoom : undefined,
+      maxZoom: typeof item.maxZoom === "number" ? item.maxZoom : undefined,
+      fontScale: item.fontScale || undefined,
       n: item.n,
       source: item.source,
       inferred: item.inferred ? true : undefined,
@@ -407,16 +722,25 @@ export function createLabelManager(map) {
   }
 
   /** Grava src/data/labels.json via servidor de desenvolvimento do Vite. */
-  async function saveToProject() {
+  async function saveToProject({ force = false } = {}) {
     let response;
     try {
-      response = await fetch(SAVE_ENDPOINT, {
+      response = await fetch(force ? `${SAVE_ENDPOINT}?force=1` : SAVE_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(toJSON()),
       });
     } catch {
       return { ok: false, message: "Servidor de desenvolvimento indisponível." };
+    }
+    if (response.status === 409 && !force) {
+      // O servidor achou que isto apagaria a hierarquia: pede confirmação.
+      const reason = await response.text().catch(() => "");
+      const proceed = confirm(
+        `${reason}\n\nSalvar mesmo assim? (OK = salvar · Cancelar = manter o arquivo como está; use "Resetar" para recarregar o arquivo no editor)`,
+      );
+      if (!proceed) return { ok: false, message: "Salvamento cancelado: arquivo mantido." };
+      return saveToProject({ force: true });
     }
     if (!response.ok) {
       const text = await response.text().catch(() => "");
@@ -435,6 +759,7 @@ export function createLabelManager(map) {
   }
 
   function resetToSeed() {
+    finishInlineEdit(false);
     localStorage.removeItem(STORAGE_KEY);
     items = cloneSeed();
     dirty = false;
@@ -444,7 +769,12 @@ export function createLabelManager(map) {
     emitSelect();
   }
 
-  map.on("zoomend", refreshVisibility);
+  // `zoomanim` começa o fade junto com a animação do zoom; `zoom`/`zoomend` ajustam o final.
+  map.on("zoomanim", (e) => refreshVisibility(e.zoom));
+  map.on("zoom", () => refreshVisibility());
+  map.on("zoomend", () => refreshVisibility());
+  // Clicar no mapa (fora do texto) confirma a edição direto no texto.
+  map.on("mousedown", () => finishInlineEdit(true));
 
   map.on("click", (e) => {
     if (!editing || !placing) return;
@@ -455,7 +785,8 @@ export function createLabelManager(map) {
       form?.elements?.name?.value?.trim() || "Novo lugar";
     const kind = form?.elements?.kind?.value || "city";
     const parent = form?.elements?.parent?.value || null;
-    addLabel({ name, kind, parent, x, y });
+    const county = form?.elements?.county?.value || null;
+    addLabel({ name, kind, parent, county, x, y });
   });
 
   rebuildAll();
@@ -464,7 +795,19 @@ export function createLabelManager(map) {
   // base usada por "Resetar", sem recarregar a página (preserva zoom e seleção).
   if (import.meta.hot) {
     import.meta.hot.accept("./data/labels.json", (mod) => {
-      if (mod?.default) seed = mod.default;
+      if (!mod?.default) return;
+      seed = mod.default;
+      // Arquivo alterado por fora (script, edição manual, outra aba) e sem edições
+      // pendentes aqui: recarrega, senão o próximo "Salvar" sobrescreveria o arquivo
+      // com dados antigos.
+      if (dirty || inlineEditId) return;
+      const fresh = cloneSeed();
+      if (JSON.stringify(serialize(fresh)) === JSON.stringify(toJSON())) return;
+      items = fresh;
+      if (selectedId && !items.some((item) => item.id === selectedId)) selectedId = null;
+      rebuildAll();
+      emitChange();
+      emitSelect();
     });
   }
 
@@ -473,11 +816,24 @@ export function createLabelManager(map) {
     getItems: () => items.slice(),
     getSelected,
     getParentOptions,
+    getCountyOptions,
     getEffectiveMinZoom: (item) => effectiveMinZoom(item),
-    getParentName: (item) =>
-      item.parent ? items.find((entry) => entry.id === item.parent)?.name ?? null : null,
+    getZoomRange,
+    getParentName: (item) => {
+      const parent = item.parent && items.find((entry) => entry.id === item.parent);
+      return parent ? flatName(parent.name) : null;
+    },
+    getCountyName: (item) => {
+      const county = item.county && items.find((entry) => entry.id === item.county);
+      return county ? flatName(county.name) : null;
+    },
     select,
     updateSelected,
+    toggleLineBreak,
+    adjustFontScale,
+    startInlineEdit,
+    finishInlineEdit,
+    isInlineEditing: () => inlineEditId !== null,
     addLabel,
     removeSelected,
     setEditing,
