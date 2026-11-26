@@ -1,7 +1,9 @@
 import L from "leaflet";
 import seedLabels from "./data/labels.json";
 
-const STORAGE_KEY = "leonidamap.labels.v1";
+const STORAGE_KEY = "leonidamap.labels.v2";
+const LEGACY_STORAGE_KEY = "leonidamap.labels.v1";
+const SAVE_ENDPOINT = "/__save-labels";
 
 export const LABEL_KINDS = [
   { id: "county", label: "Condado" },
@@ -13,6 +15,7 @@ export const LABEL_KINDS = [
   { id: "water", label: "Água" },
 ];
 
+/** Zoom mínimo padrão por tipo (usado quando o nome não tem `minZoom` próprio). */
 const MIN_ZOOM = {
   county: 0.25,
   region: 0.75,
@@ -22,6 +25,9 @@ const MIN_ZOOM = {
   water: 2.25,
   district: 2.75,
 };
+
+/** Um filho nunca aparece antes do pai: zoom do pai + este passo. */
+const PARENT_STEP = 0.25;
 
 const Z_INDEX = {
   county: 500,
@@ -33,32 +39,91 @@ const Z_INDEX = {
   water: 100,
 };
 
-function cloneSeed() {
-  return seedLabels.map((item, index) => ({
-    id: `seed-${index}`,
-    name: item.name,
-    kind: item.kind,
-    x: item.x,
-    y: item.y,
-  }));
+/** Última versão do labels.json (atualizada via HMR depois de "Salvar no projeto"). */
+let seed = seedLabels;
+
+function slugify(name) {
+  return (
+    String(name)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "nome"
+  );
 }
 
-function loadStored() {
+function uniqueId(base, taken) {
+  let id = base;
+  let n = 2;
+  while (taken.has(id)) id = `${base}-${n++}`;
+  taken.add(id);
+  return id;
+}
+
+/** Normaliza um item vindo do JSON/localStorage. */
+function normalize(raw, taken) {
+  const name = String(raw.name || "Sem nome");
+  const item = {
+    id: uniqueId(raw.id ? String(raw.id) : slugify(name), taken),
+    name,
+    kind: raw.kind || "city",
+    parent: raw.parent || null,
+    x: Number(raw.x),
+    y: Number(raw.y),
+  };
+  if (Number.isFinite(Number(raw.minZoom)) && raw.minZoom !== null) {
+    item.minZoom = Number(raw.minZoom);
+  }
+  if (raw.n != null) item.n = raw.n;
+  if (raw.source) item.source = raw.source;
+  if (raw.inferred) item.inferred = true;
+  return item;
+}
+
+function normalizeAll(list) {
+  const taken = new Set();
+  const items = list.map((raw) => normalize(raw, taken));
+  // Pai que não existe mais vira "sem pai".
+  const ids = new Set(items.map((item) => item.id));
+  for (const item of items) {
+    if (item.parent && !ids.has(item.parent)) item.parent = null;
+  }
+  return items;
+}
+
+function cloneSeed() {
+  return normalizeAll(seed);
+}
+
+function readJSON(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return null;
-    return parsed.map((item, index) => ({
-      id: item.id || `local-${index}`,
-      name: String(item.name || "Sem nome"),
-      kind: item.kind || "city",
-      x: Number(item.x),
-      y: Number(item.y),
-    }));
+    return Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
   }
+}
+
+/** Rascunho local (edições ainda não salvas no projeto). */
+function loadStored() {
+  const current = readJSON(STORAGE_KEY);
+  if (current) return normalizeAll(current);
+
+  // Migra rascunho antigo (sem id/parent): reaproveita id/parent do arquivo pelo nome.
+  const legacy = readJSON(LEGACY_STORAGE_KEY);
+  if (!legacy) return null;
+  const seedByName = new Map(seed.map((item) => [item.name, item]));
+  const merged = legacy.map((item) => {
+    const base = seedByName.get(item.name) || {};
+    return { ...base, ...item, id: base.id, parent: base.parent };
+  });
+  const items = normalizeAll(merged);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  localStorage.removeItem(LEGACY_STORAGE_KEY);
+  return items;
 }
 
 function escapeHtml(value) {
@@ -82,12 +147,16 @@ function labelIcon(item, { selected = false, editing = false } = {}) {
 }
 
 /**
- * Gerenciador de rótulos com modo de edição (arrastar / editar / criar).
+ * Gerenciador de rótulos com hierarquia (parent), modo de edição
+ * (arrastar / editar / criar) e salvamento no labels.json do projeto.
  */
 export function createLabelManager(map) {
   const layer = L.layerGroup().addTo(map);
-  /** @type {Array<{id:string,name:string,kind:string,x:number,y:number}>} */
-  let items = loadStored() || cloneSeed();
+  const stored = loadStored();
+  /** @type {Array<ReturnType<typeof normalize>>} */
+  let items = stored || cloneSeed();
+  /** Há edições que ainda não foram salvas no projeto. */
+  let dirty = Boolean(stored);
   /** @type {Map<string, L.Marker>} */
   const markers = new Map();
   let editing = false;
@@ -110,8 +179,51 @@ export function createLabelManager(map) {
     return items.find((item) => item.id === selectedId) || null;
   }
 
+  function byId() {
+    return new Map(items.map((item) => [item.id, item]));
+  }
+
+  /**
+   * Zoom a partir do qual o nome aparece:
+   * `minZoom` manual → senão o padrão do tipo, nunca antes do pai.
+   */
+  function effectiveMinZoom(item, index = byId(), seen = new Set()) {
+    if (typeof item.minZoom === "number") return item.minZoom;
+    const base = MIN_ZOOM[item.kind] ?? 2;
+    const parent = item.parent ? index.get(item.parent) : null;
+    if (!parent || seen.has(item.id)) return base;
+    seen.add(item.id);
+    return Math.max(base, effectiveMinZoom(parent, index, seen) + PARENT_STEP);
+  }
+
+  function descendantIds(id) {
+    const result = new Set();
+    const queue = [id];
+    while (queue.length) {
+      const current = queue.pop();
+      for (const item of items) {
+        if (item.parent === current && !result.has(item.id)) {
+          result.add(item.id);
+          queue.push(item.id);
+        }
+      }
+    }
+    return result;
+  }
+
+  /** Candidatos a pai para um item (exclui ele mesmo e seus descendentes). */
+  function getParentOptions(id) {
+    const blocked = id ? descendantIds(id) : new Set();
+    if (id) blocked.add(id);
+    return items
+      .filter((item) => !blocked.has(item.id))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ id: value, name, kind }) => ({ id: value, name, kind }));
+  }
+
   function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    dirty = true;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toJSON()));
   }
 
   function rebuildMarker(item) {
@@ -157,9 +269,10 @@ export function createLabelManager(map) {
 
   function refreshVisibility() {
     const z = map.getZoom();
+    const index = byId();
     for (const item of items) {
       const marker = markers.get(item.id) || rebuildMarker(item);
-      const visible = editing || z >= (MIN_ZOOM[item.kind] ?? 2);
+      const visible = editing || z >= effectiveMinZoom(item, index);
       if (visible) {
         if (!layer.hasLayer(marker)) layer.addLayer(marker);
       } else if (layer.hasLayer(marker)) {
@@ -185,9 +298,22 @@ export function createLabelManager(map) {
   function updateSelected(patch) {
     const item = getSelected();
     if (!item) return null;
-    Object.assign(item, patch);
-    if ("x" in patch) item.x = +Number(patch.x).toFixed(1);
-    if ("y" in patch) item.y = +Number(patch.y).toFixed(1);
+    const { parent, minZoom, ...rest } = patch;
+    Object.assign(item, rest);
+    if ("x" in rest) item.x = +Number(rest.x).toFixed(1);
+    if ("y" in rest) item.y = +Number(rest.y).toFixed(1);
+    if ("parent" in patch) {
+      const next = parent || null;
+      if (next !== item.parent) delete item.inferred;
+      item.parent = next;
+    }
+    if ("minZoom" in patch) {
+      if (minZoom === null || minZoom === "" || Number.isNaN(Number(minZoom))) {
+        delete item.minZoom;
+      } else {
+        item.minZoom = Number(minZoom);
+      }
+    }
     rebuildMarker(item);
     refreshVisibility();
     persist();
@@ -196,11 +322,13 @@ export function createLabelManager(map) {
     return item;
   }
 
-  function addLabel({ name = "Novo lugar", kind = "city", x, y } = {}) {
+  function addLabel({ name = "Novo lugar", kind = "city", parent = null, x, y } = {}) {
+    const taken = new Set(items.map((entry) => entry.id));
     const item = {
-      id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: uniqueId(slugify(name), taken),
       name,
       kind,
+      parent,
       x: +Number(x).toFixed(1),
       y: +Number(y).toFixed(1),
     };
@@ -221,9 +349,14 @@ export function createLabelManager(map) {
       layer.removeLayer(marker);
       markers.delete(item.id);
     }
+    // Filhos sobem para o pai do item removido.
+    for (const child of items) {
+      if (child.parent === item.id) child.parent = item.parent || null;
+    }
     items = items.filter((entry) => entry.id !== item.id);
     selectedId = null;
     persist();
+    refreshVisibility();
     emitChange();
     emitSelect();
   }
@@ -245,8 +378,20 @@ export function createLabelManager(map) {
     document.body.classList.toggle("is-label-placing", placing);
   }
 
+  /** Formato gravado no labels.json. */
   function toJSON() {
-    return items.map(({ name, kind, x, y }) => ({ name, kind, x, y }));
+    return items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      kind: item.kind,
+      parent: item.parent || undefined,
+      x: item.x,
+      y: item.y,
+      minZoom: typeof item.minZoom === "number" ? item.minZoom : undefined,
+      n: item.n,
+      source: item.source,
+      inferred: item.inferred ? true : undefined,
+    }));
   }
 
   function downloadJSON() {
@@ -261,9 +406,38 @@ export function createLabelManager(map) {
     URL.revokeObjectURL(url);
   }
 
+  /** Grava src/data/labels.json via servidor de desenvolvimento do Vite. */
+  async function saveToProject() {
+    let response;
+    try {
+      response = await fetch(SAVE_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(toJSON()),
+      });
+    } catch {
+      return { ok: false, message: "Servidor de desenvolvimento indisponível." };
+    }
+    if (!response.ok) {
+      const text = await response.text().catch(() => "");
+      return {
+        ok: false,
+        message:
+          response.status === 404
+            ? "Salvar no projeto só funciona com `npm run dev`."
+            : text || `Erro ${response.status} ao salvar.`,
+      };
+    }
+    dirty = false;
+    localStorage.removeItem(STORAGE_KEY);
+    emitChange();
+    return { ok: true, message: `${items.length} nomes salvos em labels.json.` };
+  }
+
   function resetToSeed() {
     localStorage.removeItem(STORAGE_KEY);
     items = cloneSeed();
+    dirty = false;
     selectedId = null;
     rebuildAll();
     emitChange();
@@ -280,15 +454,28 @@ export function createLabelManager(map) {
     const name =
       form?.elements?.name?.value?.trim() || "Novo lugar";
     const kind = form?.elements?.kind?.value || "city";
-    addLabel({ name, kind, x, y });
+    const parent = form?.elements?.parent?.value || null;
+    addLabel({ name, kind, parent, x, y });
   });
 
   rebuildAll();
+
+  // Depois de "Salvar no projeto" o Vite avisa que o JSON mudou: só atualiza a
+  // base usada por "Resetar", sem recarregar a página (preserva zoom e seleção).
+  if (import.meta.hot) {
+    import.meta.hot.accept("./data/labels.json", (mod) => {
+      if (mod?.default) seed = mod.default;
+    });
+  }
 
   return {
     layer,
     getItems: () => items.slice(),
     getSelected,
+    getParentOptions,
+    getEffectiveMinZoom: (item) => effectiveMinZoom(item),
+    getParentName: (item) =>
+      item.parent ? items.find((entry) => entry.id === item.parent)?.name ?? null : null,
     select,
     updateSelected,
     addLabel,
@@ -297,7 +484,9 @@ export function createLabelManager(map) {
     isEditing: () => editing,
     setPlacing,
     isPlacing: () => placing,
+    isDirty: () => dirty,
     downloadJSON,
+    saveToProject,
     resetToSeed,
     persist,
     onSelect(cb) {

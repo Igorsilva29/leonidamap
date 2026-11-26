@@ -50,11 +50,15 @@
 
         <div class="editor-toolbar">
           <button type="button" data-add-label>Novo nome</button>
+          <button type="button" class="primary" data-save-labels>
+            Salvar no projeto
+          </button>
           <button type="button" data-download-labels>Baixar JSON</button>
           <button type="button" class="danger" data-reset-labels>
             Resetar
           </button>
         </div>
+        <p class="editor-save-status" data-save-status></p>
 
         <form class="editor-form" data-editor-form>
           <label>
@@ -74,6 +78,26 @@
               <option value="water">Água</option>
             </select>
           </label>
+
+          <label>
+            Pertence a (pai)
+            <select name="parent">
+              <option value="">— nenhum —</option>
+            </select>
+          </label>
+
+          <label>
+            Zoom mínimo (opcional)
+            <input
+              type="number"
+              name="minZoom"
+              step="0.25"
+              min="-0.5"
+              max="8"
+              placeholder="automático"
+            />
+          </label>
+          <p class="editor-zoom-info" data-zoom-info></p>
 
           <div class="editor-coords">
             <label>

@@ -53,6 +53,68 @@ const addBtn = document.querySelector("[data-add-label]");
 const downloadBtn = document.querySelector("[data-download-labels]");
 const resetBtn = document.querySelector("[data-reset-labels]");
 const deleteBtn = document.querySelector("[data-delete-label]");
+const saveBtn = document.querySelector("[data-save-labels]");
+const saveStatus = document.querySelector("[data-save-status]");
+const zoomInfo = document.querySelector("[data-zoom-info]");
+
+const KIND_LABEL = {
+  county: "Condado",
+  region: "Região",
+  city: "Cidade",
+  area: "Área",
+  district: "Bairro",
+  key: "Key",
+  water: "Água",
+};
+
+function updateSaveUi(message, isError = false) {
+  if (!saveStatus || !saveBtn) return;
+  const dirty = labels.isDirty();
+  saveBtn.classList.toggle("is-dirty", dirty);
+  saveStatus.classList.toggle("is-error", isError);
+  if (message) {
+    saveStatus.textContent = message;
+  } else {
+    saveStatus.textContent = dirty
+      ? "Alterações ainda não salvas no projeto."
+      : "Tudo salvo no projeto.";
+  }
+}
+
+function fillParentOptions(item) {
+  const select = editorForm?.elements?.parent;
+  if (!select) return;
+  if (document.activeElement === select) return;
+  select.replaceChildren(new Option("— nenhum —", ""));
+  for (const option of labels.getParentOptions(item?.id)) {
+    const kind = KIND_LABEL[option.kind] || option.kind;
+    select.add(new Option(`${option.name} (${kind})`, option.id));
+  }
+  select.value = item?.parent || "";
+}
+
+/** Atualiza só o texto de zoom/pai, sem mexer nos campos que o usuário digita. */
+function fillInfo(item) {
+  if (!item) {
+    if (zoomInfo) zoomInfo.textContent = "";
+    return;
+  }
+  const zoom = labels.getEffectiveMinZoom(item);
+  const parentName = labels.getParentName(item);
+  const manual = typeof item.minZoom === "number";
+  if (zoomInfo) {
+    zoomInfo.textContent = `Aparece a partir do zoom ${zoom}${
+      manual ? " (manual)" : " (automático: tipo + pai)"
+    }.`;
+  }
+  if (editorStatus) {
+    editorStatus.textContent =
+      `Selecionado: ${item.name}` +
+      (parentName ? ` · pai: ${parentName}` : " · sem pai") +
+      (item.inferred ? " · pai inferido, confira" : "") +
+      " · arraste no mapa para mover";
+  }
+}
 
 if (editorPanel) {
   L.DomEvent.disableClickPropagation(editorPanel);
@@ -63,6 +125,11 @@ if (legendEl) {
   L.DomEvent.disableScrollPropagation(legendEl);
 }
 
+/** Escreve no campo, exceto se o usuário está digitando nele agora. */
+function setField(field, value) {
+  if (document.activeElement !== field) field.value = value;
+}
+
 function fillForm(item) {
   if (!editorForm) return;
   const fields = editorForm.elements;
@@ -71,26 +138,39 @@ function fillForm(item) {
     fields.kind.value = "city";
     fields.x.value = "";
     fields.y.value = "";
+    fields.minZoom.value = "";
+    fillParentOptions(null);
+    fillInfo(null);
     editorForm.setAttribute("data-empty", "true");
     if (editorStatus) editorStatus.textContent = "Nenhum nome selecionado.";
     return;
   }
   editorForm.removeAttribute("data-empty");
-  fields.name.value = item.name;
-  fields.kind.value = item.kind;
-  fields.x.value = item.x;
-  fields.y.value = item.y;
-  if (editorStatus) {
-    editorStatus.textContent = `Selecionado: ${item.name} · arraste no mapa para mover`;
-  }
+  setField(fields.name, item.name);
+  setField(fields.kind, item.kind);
+  setField(fields.x, item.x);
+  setField(fields.y, item.y);
+  setField(fields.minZoom, typeof item.minZoom === "number" ? item.minZoom : "");
+  fillParentOptions(item);
+  fillInfo(item);
 }
 
 labels.onSelect(fillForm);
 labels.onChange(() => {
-  if (editorForm?.contains(document.activeElement)) return;
+  updateSaveUi();
   const selected = labels.getSelected();
   if (selected) fillForm(selected);
 });
+
+saveBtn?.addEventListener("click", async () => {
+  saveBtn.disabled = true;
+  updateSaveUi("Salvando…");
+  const result = await labels.saveToProject();
+  saveBtn.disabled = false;
+  updateSaveUi(result.message, !result.ok);
+});
+
+updateSaveUi();
 
 labelsToggle?.addEventListener("change", () => {
   if (labelsToggle.checked) {
@@ -153,7 +233,15 @@ editorForm?.addEventListener("input", () => {
   const x = Number(data.get("x"));
   const y = Number(data.get("y"));
   if (!name || Number.isNaN(x) || Number.isNaN(y)) return;
-  labels.updateSelected({ name, kind, x, y });
+  const rawZoom = String(data.get("minZoom") ?? "").trim();
+  labels.updateSelected({
+    name,
+    kind,
+    x,
+    y,
+    parent: String(data.get("parent") || "") || null,
+    minZoom: rawZoom === "" ? null : Number(rawZoom),
+  });
 });
 
 downloadBtn?.addEventListener("click", () => labels.downloadJSON());
@@ -186,6 +274,7 @@ editorForm?.addEventListener("submit", (event) => {
     kind: String(data.get("kind") || "city"),
     x: Number(data.get("x")),
     y: Number(data.get("y")),
+    parent: String(data.get("parent") || "") || null,
   });
 });
 

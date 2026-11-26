@@ -1,6 +1,10 @@
 /**
  * Monta src/data/labels.json a partir dos landmarks GTADB,
  * com kinds alinhados ao poster oficial Rockstar.
+ *
+ * ATENÇÃO: recria o arquivo do zero. Isso apaga `id`, `parent`, `minZoom` e todas
+ * as edições feitas no editor do mapa. Só use para regenerar a base inicial;
+ * depois rode `node scripts/apply-hierarchy.mjs` para reaplicar a hierarquia.
  */
 import fs from "node:fs";
 import path from "node:path";
