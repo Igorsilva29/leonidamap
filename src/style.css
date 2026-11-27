@@ -1,4 +1,14 @@
 :root {
+  /* Tamanho padrão (px) por hierarquia, no zoom de referência (LABEL_REF_ZOOM em config.js).
+     --zoom-scale (definido em main.js) multiplica estes valores conforme o zoom. */
+  --label-size-county: 26px;
+  --label-size-region: 22px;
+  --label-size-city: 18px;
+  --label-size-area: 16px;
+  --label-size-district: 15px;
+  --label-size-key: 16px;
+  --label-size-water: 15px;
+
   --bg: #0c141c;
   --panel: rgba(12, 20, 28, 0.88);
   --ink: #e8eef4;
@@ -109,7 +119,7 @@ body.is-label-placing #map {
   line-height: 1.15;
   /* Camadas por zoom: o JS define --fade (0–1); a transição suaviza entrar/sair. */
   opacity: var(--fade, 1);
-  transition: opacity 0.45s ease;
+  transition: opacity 0.45s ease, font-size 0.2s ease;
   font-family: var(--font-display);
   pointer-events: none;
   -webkit-font-smoothing: antialiased;
@@ -156,10 +166,9 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Condado — maior, CAPS, branco (poster) */
 .map-label--county .map-label__text {
-  font-size: calc(clamp(13px, 1.7vw, 18px) * var(--label-scale, 1));
+  font-size: calc(var(--label-size-county) * var(--zoom-scale, 1));
   font-weight: 800;
-  letter-spacing: 0.18em;
-  padding-left: 0.18em; /* compensa o espaço final do letter-spacing */
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #ffffff;
   text-shadow:
@@ -171,10 +180,9 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Região / cidade grande — CAPS branco */
 .map-label--region .map-label__text {
-  font-size: calc(clamp(12px, 1.4vw, 15px) * var(--label-scale, 1));
+  font-size: calc(var(--label-size-region) * var(--zoom-scale, 1));
   font-weight: 750;
-  letter-spacing: 0.12em;
-  padding-left: 0.12em; /* compensa o espaço final do letter-spacing */
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #f7fbff;
   text-shadow:
@@ -186,10 +194,9 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Cidade / vila — Title Case */
 .map-label--city .map-label__text {
-  font-size: calc(clamp(11px, 1.15vw, 13px) * var(--label-scale, 1));
+  font-size: calc(var(--label-size-city) * var(--zoom-scale, 1));
   font-weight: 700;
-  letter-spacing: 0.02em;
-  padding-left: 0.02em; /* compensa o espaço final do letter-spacing */
+  letter-spacing: 0;
   text-transform: none;
   color: #ffffff;
   text-shadow:
@@ -199,10 +206,9 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Área natural / parque — CAPS espaçado, mais suave */
 .map-label--area .map-label__text {
-  font-size: calc(clamp(9px, 1vw, 11px) * var(--label-scale, 1));
+  font-size: calc(var(--label-size-area) * var(--zoom-scale, 1));
   font-weight: 650;
-  letter-spacing: 0.16em;
-  padding-left: 0.16em; /* compensa o espaço final do letter-spacing */
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #e8f0e4;
   opacity: calc(0.9 * var(--fade, 1));
@@ -213,10 +219,9 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Bairro — menor, CAPS leves */
 .map-label--district .map-label__text {
-  font-size: calc(clamp(9px, 0.95vw, 11px) * var(--label-scale, 1));
+  font-size: calc(var(--label-size-district) * var(--zoom-scale, 1));
   font-weight: 650;
-  letter-spacing: 0.06em;
-  padding-left: 0.06em; /* compensa o espaço final do letter-spacing */
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #eef3f8;
   opacity: calc(0.92 * var(--fade, 1));
@@ -227,10 +232,9 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Keys / ilhas — dourado do poster */
 .map-label--key .map-label__text {
-  font-size: calc(clamp(9px, 0.95vw, 11px) * var(--label-scale, 1));
+  font-size: calc(var(--label-size-key) * var(--zoom-scale, 1));
   font-weight: 700;
-  letter-spacing: 0.08em;
-  padding-left: 0.08em; /* compensa o espaço final do letter-spacing */
+  letter-spacing: 0;
   text-transform: uppercase;
   color: #f0d48a;
   text-shadow:
@@ -241,11 +245,10 @@ body.is-label-editing .map-label:active .map-label__text {
 
 /* Água — itálico ciano */
 .map-label--water .map-label__text {
-  font-size: calc(clamp(9px, 0.95vw, 11px) * var(--label-scale, 1));
+  font-size: calc(var(--label-size-water) * var(--zoom-scale, 1));
   font-weight: 600;
   font-style: italic;
-  letter-spacing: 0.04em;
-  padding-left: 0.04em; /* compensa o espaço final do letter-spacing */
+  letter-spacing: 0;
   text-transform: none;
   color: #b7e7f5;
   opacity: calc(0.88 * var(--fade, 1));

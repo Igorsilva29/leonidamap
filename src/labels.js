@@ -63,13 +63,6 @@ const Z_INDEX = {
   water: 100,
 };
 
-const FONT_SCALE_MIN = 0.5;
-const FONT_SCALE_MAX = 4;
-
-function clampScale(value) {
-  return +Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, value)).toFixed(2);
-}
-
 /** Normaliza quebras (\r\n → \n), apara cada linha e descarta linhas vazias. */
 export function cleanName(raw) {
   return String(raw ?? "")
@@ -124,10 +117,6 @@ function normalize(raw, taken) {
   }
   if (raw.maxZoom != null && Number.isFinite(Number(raw.maxZoom))) {
     item.maxZoom = Number(raw.maxZoom);
-  }
-  if (raw.fontScale != null && Number.isFinite(Number(raw.fontScale))) {
-    const scale = clampScale(Number(raw.fontScale));
-    if (scale !== 1) item.fontScale = scale;
   }
   if (raw.n != null) item.n = raw.n;
   if (raw.source) item.source = raw.source;
@@ -208,16 +197,14 @@ function escapeHtml(value) {
 function labelIcon(item, { selected = false, editing = false } = {}) {
   const selectedClass = selected ? " is-selected" : "";
   const editingClass = editing ? " is-editing" : "";
-  const scaleStyle = item.fontScale
-    ? ` style="--label-scale:${item.fontScale}"`
-    : "";
   const text = escapeHtml(item.name).replaceAll("\n", "<br>");
   return L.divIcon({
     className: `map-label map-label--${item.kind}${selectedClass}${editingClass}`,
-    html: `<span class="map-label__text"${scaleStyle}>${text}</span>`,
-    // Área mínima para hit-test no modo edição (o texto real é maior via CSS).
-    iconSize: editing ? [48, 20] : [0, 0],
-    iconAnchor: editing ? [24, 10] : [0, 0],
+    html: `<span class="map-label__text">${text}</span>`,
+    // Mesmo tamanho/âncora com ou sem edição: senão o nome "pula" ao ligar/desligar Editar.
+    // O clique/arraste usa o próprio texto (pointer-events no modo edição).
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
   });
 }
 
@@ -533,7 +520,8 @@ export function createLabelManager(map) {
   function updateSelected(patch) {
     const item = getSelected();
     if (!item) return null;
-    const { parent, county, minZoom, maxZoom, fontScale, ...rest } = patch;
+    // fontScale é ignorado: o tamanho é padrão por hierarquia (CSS).
+    const { parent, county, minZoom, maxZoom, fontScale: _ignored, ...rest } = patch;
     Object.assign(item, rest);
     if ("x" in rest) item.x = +Number(rest.x).toFixed(1);
     if ("y" in rest) item.y = +Number(rest.y).toFixed(1);
@@ -569,14 +557,7 @@ export function createLabelManager(map) {
         item.maxZoom = Number(maxZoom);
       }
     }
-    if ("fontScale" in patch) {
-      const scale =
-        fontScale === null || fontScale === "" || Number.isNaN(Number(fontScale))
-          ? 1
-          : clampScale(Number(fontScale));
-      if (scale === 1) delete item.fontScale;
-      else item.fontScale = scale;
-    }
+    delete item.fontScale;
     rebuildMarker(item);
     refreshVisibility();
     persist();
@@ -604,13 +585,6 @@ export function createLabelManager(map) {
     return updateSelected({
       name: `${name.slice(0, best).trim()}\n${name.slice(best + 1).trim()}`,
     });
-  }
-
-  /** Aumenta/diminui a fonte do nome selecionado (escala sobre o tamanho do tipo). */
-  function adjustFontScale(delta) {
-    const item = getSelected();
-    if (!item) return null;
-    return updateSelected({ fontScale: (item.fontScale ?? 1) + delta });
   }
 
   function addLabel({
@@ -702,7 +676,6 @@ export function createLabelManager(map) {
       y: item.y,
       minZoom: typeof item.minZoom === "number" ? item.minZoom : undefined,
       maxZoom: typeof item.maxZoom === "number" ? item.maxZoom : undefined,
-      fontScale: item.fontScale || undefined,
       n: item.n,
       source: item.source,
       inferred: item.inferred ? true : undefined,
@@ -830,7 +803,6 @@ export function createLabelManager(map) {
     select,
     updateSelected,
     toggleLineBreak,
-    adjustFontScale,
     startInlineEdit,
     finishInlineEdit,
     isInlineEditing: () => inlineEditId !== null,

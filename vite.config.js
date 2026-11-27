@@ -112,35 +112,98 @@ function saveLabelsPlugin() {
   };
 }
 
+const TILE_CACHE_ROOT = path.join(__dirname, "public", "tiles");
+const TILE_PATH = /^\/([a-z0-9,-]+)\/(\d{1,2})\/(\d{1,2}),(\d{1,3}),(\d{1,3})\.jpg$/i;
+/** Downloads em andamento (evita baixar o mesmo tile duas vezes em paralelo). */
+const tileInflight = new Map();
+
+async function downloadTile(set, z, y, x, dest) {
+  const remoteSet = set.replace(/^yanis-(\d+)$/, "yanis,$1");
+  const url = `https://maps.gtadb.org/tiles/6/${remoteSet}/${z}/${z},${y},${x}.jpg`;
+  const res = await fetch(url, {
+    headers: {
+      Referer: "https://map.gtadb.org/",
+      "User-Agent": "Mozilla/5.0 (compatible; LeonidaMapDev/0.1; +https://map.gtadb.org)",
+    },
+  });
+  if (!res.ok) {
+    const error = new Error(`HTTP ${res.status}`);
+    error.status = res.status;
+    throw error;
+  }
+  const buffer = Buffer.from(await res.arrayBuffer());
+  await fs.promises.mkdir(path.dirname(dest), { recursive: true });
+  const tmp = `${dest}.${process.pid}.tmp`;
+  await fs.promises.writeFile(tmp, buffer);
+  await fs.promises.rename(tmp, dest);
+  return buffer;
+}
+
 /**
- * maps.gtadb.org bloqueia hotlink (Referer de localhost → 403).
- * Proxy de desenvolvimento reexpõe as tiles em /gtadb-tiles/...
- *
- * Usa `yanis-15` no path local (sem vírgula) e reescreve para `yanis,15` no CDN.
+ * Só em `npm run dev`: maps.gtadb.org bloqueia hotlink (Referer de localhost → 403),
+ * então o servidor busca as tiles e as guarda em public/tiles/{set}/{z}/{z},{y},{x}.jpg
+ * (a mesma pasta do `npm run mirror:tiles`). A 1ª visita baixa; as seguintes saem do disco,
+ * com cache longo no navegador — o mapa carrega bem mais rápido.
  */
+function tileCachePlugin() {
+  return {
+    name: "leonida-tile-cache",
+    configureServer(server) {
+      server.middlewares.use("/gtadb-tiles", async (req, res) => {
+        const pathname = decodeURIComponent((req.url || "").split("?")[0]);
+        const match = TILE_PATH.exec(pathname);
+        if (!match) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        const [, set, z, fileZ, y, x] = match;
+        if (z !== fileZ) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        const dest = path.join(TILE_CACHE_ROOT, set.replace(",", "-"), z, `${z},${y},${x}.jpg`);
+
+        const send = (buffer) => {
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "image/jpeg");
+          res.setHeader("Content-Length", buffer.length);
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          res.end(buffer);
+        };
+
+        try {
+          send(await fs.promises.readFile(dest));
+          return;
+        } catch {
+          // não está no cache local: baixa
+        }
+
+        try {
+          let job = tileInflight.get(dest);
+          if (!job) {
+            job = downloadTile(set, z, y, x, dest).finally(() => tileInflight.delete(dest));
+            tileInflight.set(dest, job);
+          }
+          send(await job);
+        } catch (error) {
+          res.statusCode = error?.status === 404 ? 404 : 502;
+          res.end();
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [saveLabelsPlugin()],
+  plugins: [saveLabelsPlugin(), tileCachePlugin()],
   server: {
     // Notas em .cursor/ não fazem parte do app; no Windows, vigiar um arquivo aberto
-    // em outro programa derruba o servidor com EBUSY.
+    // em outro programa derruba o servidor com EBUSY. O cache de tiles tem milhares
+    // de arquivos que não precisam ser vigiados.
     watch: {
-      ignored: ["**/.cursor/**", "**/.backups/**"],
-    },
-    proxy: {
-      "/gtadb-tiles": {
-        target: "https://maps.gtadb.org",
-        changeOrigin: true,
-        secure: true,
-        rewrite: (path) =>
-          path
-            .replace(/^\/gtadb-tiles/, "/tiles/6")
-            .replace(/\/yanis-(\d+)\//, "/yanis,$1/"),
-        headers: {
-          Referer: "https://map.gtadb.org/",
-          "User-Agent":
-            "Mozilla/5.0 (compatible; LeonidaMapDev/0.1; +https://map.gtadb.org)",
-        },
-      },
+      ignored: ["**/.cursor/**", "**/.backups/**", "**/public/tiles/**"],
     },
   },
 });

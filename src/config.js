@@ -17,6 +17,18 @@ export const LANDMASS_BOUNDS = [
   [3300, 8400],
 ];
 
+/**
+ * Tamanho dos nomes em função do zoom.
+ * escala = 2^((zoom − LABEL_REF_ZOOM) × LABEL_ZOOM_EXPONENT), limitada a [MIN, MAX].
+ * - EXPONENT 1 → o texto cresce na mesma proporção do mapa (não "encolhe" em relação a ele)
+ * - EXPONENT 0 → tamanho fixo em pixels
+ * Os tamanhos-base por hierarquia ficam em `--label-size-*` (style.css) e valem em REF_ZOOM.
+ */
+export const LABEL_REF_ZOOM = 3;
+export const LABEL_ZOOM_EXPONENT = 1;
+export const LABEL_SCALE_MIN = 0.6;
+export const LABEL_SCALE_MAX = 2.5;
+
 export const DEFAULT_CENTER = [-2000, 1500]; // [y, x] → L.latLng(y, x)
 export const DEFAULT_ZOOM = 2;
 

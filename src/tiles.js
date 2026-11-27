@@ -52,9 +52,36 @@ export function createGtaTileLayer(tileSetId) {
     attribution: ATTRIBUTION,
     errorTileUrl: BLANK_TILE,
     className: `tiles-${tileSetId.replace(",", "-")}`,
+    // Mantém mais tiles em volta da tela: voltar/arrastar não recarrega nada.
+    keepBuffer: 6,
+    // Não baixa tiles de níveis intermediários durante a animação de zoom.
+    updateWhenZooming: false,
+    updateInterval: 100,
   });
 
   layer.getTileUrl = (coords) => buildTileUrl(tileSetId, coords);
+
+  // Nitidez: o Leaflet arredonda o nível dos tiles (2,4 → nível 2, ampliado 1,3×, borrado).
+  // Aqui o arredondamento sobe um pouco antes (≥ x,25 usa o nível seguinte, reduzido),
+  // então a imagem nunca é ampliada mais que ~1,19×.
+  const SHARPNESS_BIAS = 0.25;
+  const baseSetView = layer._setView;
+  const baseClampZoom = layer._clampZoom;
+  let rawZoom = null;
+  layer._setView = function (center, zoom, noPrune, noUpdate) {
+    rawZoom = zoom;
+    try {
+      return baseSetView.call(this, center, zoom, noPrune, noUpdate);
+    } finally {
+      rawZoom = null;
+    }
+  };
+  layer._clampZoom = function (zoom) {
+    if (rawZoom !== null && zoom === Math.round(rawZoom)) {
+      return baseClampZoom.call(this, Math.round(rawZoom + SHARPNESS_BIAS));
+    }
+    return baseClampZoom.call(this, zoom);
+  };
 
   // Erro passageiro (rede, CDN, servidor reiniciando): tenta de novo algumas vezes
   // em vez de deixar o tile em branco até o próximo zoom.

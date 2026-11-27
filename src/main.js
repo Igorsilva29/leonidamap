@@ -7,6 +7,10 @@ import {
   DEFAULT_TILE_SET,
   DEFAULT_ZOOM,
   LANDMASS_BOUNDS,
+  LABEL_REF_ZOOM,
+  LABEL_SCALE_MAX,
+  LABEL_SCALE_MIN,
+  LABEL_ZOOM_EXPONENT,
   MAX_ZOOM,
   MIN_ZOOM,
 } from "./config.js";
@@ -29,6 +33,17 @@ window.map = map;
 map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
 
 createGtaTileLayer(DEFAULT_TILE_SET).addTo(map);
+
+/** Escala dos nomes conforme o zoom (ver LABEL_* em config.js). */
+function applyLabelScale(zoom = map.getZoom()) {
+  const raw = 2 ** ((zoom - LABEL_REF_ZOOM) * LABEL_ZOOM_EXPONENT);
+  const scale = Math.min(LABEL_SCALE_MAX, Math.max(LABEL_SCALE_MIN, raw));
+  map.getContainer().style.setProperty("--zoom-scale", scale.toFixed(3));
+}
+map.on("zoomanim", (e) => applyLabelScale(e.zoom));
+map.on("zoom", () => applyLabelScale());
+map.on("zoomend", () => applyLabelScale());
+applyLabelScale();
 
 const labels = createLabelManager(map);
 window.labels = labels;
@@ -57,12 +72,6 @@ const saveBtn = document.querySelector("[data-save-labels]");
 const saveStatus = document.querySelector("[data-save-status]");
 const zoomInfo = document.querySelector("[data-zoom-info]");
 const breakBtn = document.querySelector("[data-toggle-break]");
-const fontValue = document.querySelector("[data-font-value]");
-
-function showFontValue(scale) {
-  if (fontValue) fontValue.textContent = `${Math.round(scale * 100)}%`;
-}
-
 const KIND_LABEL = {
   county: "Condado",
   region: "Região",
@@ -163,8 +172,6 @@ function fillForm(item) {
     fields.y.value = "";
     fields.minZoom.value = "";
     fields.maxZoom.value = "";
-    fields.fontScale.value = 1;
-    showFontValue(1);
     fillCountyOptions(null);
     fillParentOptions(null);
     fillInfo(null);
@@ -179,8 +186,6 @@ function fillForm(item) {
   setField(fields.y, item.y);
   setField(fields.minZoom, typeof item.minZoom === "number" ? item.minZoom : "");
   setField(fields.maxZoom, typeof item.maxZoom === "number" ? item.maxZoom : "");
-  setField(fields.fontScale, item.fontScale ?? 1);
-  showFontValue(item.fontScale ?? 1);
   fillCountyOptions(item);
   fillParentOptions(item);
   fillInfo(item);
@@ -229,7 +234,7 @@ editToggle?.addEventListener("change", () => {
     legendEl?.setAttribute("hidden", "");
     if (editorHint) {
       editorHint.innerHTML =
-        "Clique num nome para selecionar e arraste para reposicionar. <strong>Duplo clique</strong> (ou <kbd>F2</kbd>) edita o texto direto no mapa: <kbd>Enter</kbd> quebra a linha, clicar fora confirma, <kbd>Esc</kbd> cancela. Com o nome selecionado, <kbd>Enter</kbd> alterna 1 / 2 linhas e <kbd>+</kbd> / <kbd>−</kbd> mudam o tamanho. Use <strong>Novo nome</strong> e clique no mapa.";
+        "Clique num nome para selecionar e arraste para reposicionar. <strong>Duplo clique</strong> (ou <kbd>F2</kbd>) edita o texto direto no mapa: <kbd>Enter</kbd> quebra a linha, clicar fora confirma, <kbd>Esc</kbd> cancela. Com o nome selecionado, <kbd>Enter</kbd> alterna 1 / 2 linhas. Use <strong>Novo nome</strong> e clique no mapa.";
     }
   } else {
     labels.setPlacing(false);
@@ -272,7 +277,6 @@ editorForm?.addEventListener("input", () => {
     kind,
     x,
     y,
-    fontScale: Number(data.get("fontScale")) || 1,
     parent: String(data.get("parent") || "") || null,
     county: String(data.get("county") || "") || null,
     minZoom: rawZoom === "" ? null : Number(rawZoom),
@@ -318,9 +322,9 @@ breakBtn?.addEventListener("click", () => labels.toggleLineBreak());
 
 /**
  * Atalhos com um nome selecionado (modo edição), fora de campos de texto:
- *   Enter → alterna 1 / 2 linhas   ·   + / − → tamanho do texto
+ *   Enter → alterna 1 / 2 linhas
  *   F2 (ou duplo clique no nome) → editar o texto direto no mapa
- * Em fase de captura para o Leaflet não usar +/− como zoom do mapa.
+ * Em fase de captura para o Leaflet não interpretar Enter/F2 no mapa.
  */
 window.addEventListener(
   "keydown",
@@ -341,8 +345,6 @@ window.addEventListener(
     let handled = true;
     if (event.key === "Enter") labels.toggleLineBreak();
     else if (event.key === "F2") labels.startInlineEdit();
-    else if (event.key === "+" || event.key === "=") labels.adjustFontScale(0.1);
-    else if (event.key === "-" || event.key === "_") labels.adjustFontScale(-0.1);
     else handled = false;
 
     if (handled) {
