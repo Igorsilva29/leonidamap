@@ -1,0 +1,26 @@
+[
+  {
+    "id": "car-mwzt3kiwzgre",
+    "type": "car",
+    "x": 1998.2,
+    "y": 817.9,
+    "name": "Lambo",
+    "carType": "luxury",
+    "access": "",
+    "insurance": true,
+    "tracker": true,
+    "storage": ""
+  },
+  {
+    "id": "car-mwzttq424swl",
+    "type": "car",
+    "x": 880.9,
+    "y": 1288.2,
+    "name": "Lambo de Ouro",
+    "carType": "luxury",
+    "access": "",
+    "insurance": true,
+    "tracker": true,
+    "storage": ""
+  }
+]

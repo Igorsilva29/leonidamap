@@ -112,6 +112,117 @@ function saveLabelsPlugin() {
   };
 }
 
+const MARKERS_FILE = path.join(__dirname, "src", "data", "markers.json");
+const MARKER_IMAGES_DIR = path.join(__dirname, "public", "marker-images");
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+function isValidMarker(item) {
+  return (
+    item &&
+    typeof item.id === "string" &&
+    typeof item.type === "string" &&
+    Number.isFinite(item.x) &&
+    Number.isFinite(item.y)
+  );
+}
+
+/** Só em `npm run dev`: o editor de marcadores faz POST em /__save-markers (grava src/data/markers.json). */
+function saveMarkersPlugin() {
+  return {
+    name: "leonida-save-markers",
+    configureServer(server) {
+      // Imagens dos marcadores: o editor envia o arquivo (já reduzido) e recebe o caminho.
+      server.middlewares.use("/__upload-marker-image", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end("Use POST.");
+          return;
+        }
+        const type = String(req.headers["content-type"] || "").split(";")[0].trim();
+        const ext = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" }[type];
+        if (!ext) {
+          res.statusCode = 400;
+          res.end("Formato não aceito: use WebP, JPEG ou PNG.");
+          return;
+        }
+        const chunks = [];
+        let size = 0;
+        let tooBig = false;
+        req.on("data", (chunk) => {
+          size += chunk.length;
+          if (size > MAX_IMAGE_BYTES) {
+            tooBig = true;
+            res.statusCode = 413;
+            res.end("Imagem grande demais (máximo 8 MB).");
+            req.destroy();
+            return;
+          }
+          chunks.push(chunk);
+        });
+        req.on("end", () => {
+          if (tooBig) return;
+          try {
+            fs.mkdirSync(MARKER_IMAGES_DIR, { recursive: true });
+            const name = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}.${ext}`;
+            fs.writeFileSync(path.join(MARKER_IMAGES_DIR, name), Buffer.concat(chunks));
+            res.statusCode = 200;
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify({ path: `/marker-images/${name}` }));
+          } catch (error) {
+            res.statusCode = 500;
+            res.end(String(error?.message || error));
+          }
+        });
+      });
+
+      server.middlewares.use("/__save-markers", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end("Use POST.");
+          return;
+        }
+        let body = "";
+        let tooBig = false;
+        req.on("data", (chunk) => {
+          body += chunk;
+          if (body.length > MAX_BODY_BYTES) {
+            tooBig = true;
+            req.destroy();
+          }
+        });
+        req.on("end", () => {
+          if (tooBig) return;
+          try {
+            const data = JSON.parse(body);
+            if (!Array.isArray(data) || !data.every(isValidMarker)) {
+              res.statusCode = 400;
+              res.end("JSON inválido: esperado uma lista de marcadores com id, type, x e y.");
+              return;
+            }
+            if (fs.existsSync(MARKERS_FILE)) {
+              fs.mkdirSync(BACKUP_DIR, { recursive: true });
+              const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+              fs.copyFileSync(MARKERS_FILE, path.join(BACKUP_DIR, `markers-${stamp}.json`));
+              const old = fs
+                .readdirSync(BACKUP_DIR)
+                .filter((name) => /^markers-\d{4}.*\.json$/.test(name))
+                .sort()
+                .slice(0, -MAX_BACKUPS);
+              for (const name of old) fs.rmSync(path.join(BACKUP_DIR, name), { force: true });
+            }
+            fs.writeFileSync(MARKERS_FILE, JSON.stringify(data, null, 2) + "\n");
+            res.statusCode = 200;
+            res.end("ok");
+          } catch (error) {
+            res.statusCode = 500;
+            res.end(String(error?.message || error));
+          }
+        });
+      });
+    },
+  };
+}
+
 const TILE_CACHE_ROOT = path.join(__dirname, "public", "tiles");
 const TILE_PATH = /^\/([a-z0-9,-]+)\/(\d{1,2})\/(\d{1,2}),(\d{1,3}),(\d{1,3})\.jpg$/i;
 /** Downloads em andamento (evita baixar o mesmo tile duas vezes em paralelo). */
@@ -197,7 +308,7 @@ function tileCachePlugin() {
 }
 
 export default defineConfig({
-  plugins: [saveLabelsPlugin(), tileCachePlugin()],
+  plugins: [saveLabelsPlugin(), saveMarkersPlugin(), tileCachePlugin()],
   server: {
     // Notas em .cursor/ não fazem parte do app; no Windows, vigiar um arquivo aberto
     // em outro programa derruba o servidor com EBUSY. O cache de tiles tem milhares

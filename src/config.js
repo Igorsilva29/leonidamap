@@ -29,6 +29,14 @@ export const LABEL_ZOOM_EXPONENT = 1;
 export const LABEL_SCALE_MIN = 0.6;
 export const LABEL_SCALE_MAX = 2.5;
 
+/**
+ * Tamanho dos ícones dos marcadores: proporcional ao mapa (2^(zoom − REF_ZOOM)), então
+ * afastar o zoom nunca faz o ícone parecer maior. Só há teto, sem piso.
+ * A largura-base de cada tipo (iconWidth) vale em REF_ZOOM.
+ */
+export const MARKER_REF_ZOOM = 3;
+export const MARKER_SCALE_MAX = 1.5;
+
 export const DEFAULT_CENTER = [-2000, 1500]; // [y, x] → L.latLng(y, x)
 export const DEFAULT_ZOOM = 2;
 

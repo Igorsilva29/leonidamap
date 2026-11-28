@@ -22,23 +22,84 @@
             Nomes
           </label>
           <label class="toggle">
+            <input type="checkbox" data-toggle-markers checked />
+            Marcadores
+          </label>
+          <label class="toggle">
             <input type="checkbox" data-toggle-edit />
             Editar
+          </label>
+          <label class="toggle">
+            <input type="checkbox" data-toggle-marker-edit />
+            Editar marcadores
           </label>
         </div>
       </header>
 
       <main id="map" aria-label="Mapa de Leonida"></main>
 
-      <aside class="legend-labels" aria-label="Legenda de nomes">
-        <h2>Tipos de nome</h2>
-        <div class="swatch swatch--county"><i></i> Condado</div>
-        <div class="swatch swatch--region"><i></i> Região / cidade grande</div>
-        <div class="swatch swatch--city"><i></i> Cidade / vila</div>
-        <div class="swatch swatch--area"><i></i> Área / parque</div>
-        <div class="swatch swatch--district"><i></i> Bairro</div>
-        <div class="swatch swatch--key"><i></i> Key / ilha</div>
-        <div class="swatch swatch--water"><i></i> Água</div>
+      <aside class="legend-labels" aria-label="Legenda">
+        <div class="legend-section" data-legend-labels>
+          <h2>Tipos de nome</h2>
+          <div class="swatch swatch--county"><i></i> Condado</div>
+          <div class="swatch swatch--region"><i></i> Região / cidade grande</div>
+          <div class="swatch swatch--city"><i></i> Cidade / vila</div>
+          <div class="swatch swatch--area"><i></i> Área / parque</div>
+          <div class="swatch swatch--district"><i></i> Bairro</div>
+          <div class="swatch swatch--key"><i></i> Key / ilha</div>
+          <div class="swatch swatch--water"><i></i> Água</div>
+        </div>
+        <div class="legend-section" data-legend-markers>
+          <h2>Marcadores</h2>
+          <div data-marker-filters></div>
+        </div>
+      </aside>
+
+      <aside class="editor-panel" hidden data-marker-panel aria-label="Editor de marcadores">
+        <h2>Marcadores</h2>
+        <p class="editor-hint" data-marker-hint></p>
+
+        <div class="editor-toolbar">
+          <button type="button" class="primary" data-marker-save>
+            Salvar no projeto
+          </button>
+          <button type="button" data-marker-download>Baixar JSON</button>
+        </div>
+        <p class="editor-save-status" data-marker-save-status></p>
+
+        <div class="editor-form">
+          <label>
+            Tipo de marcador (ícone do pin)
+            <select data-marker-type></select>
+          </label>
+        </div>
+
+        <form class="editor-form" data-marker-form hidden>
+          <div class="editor-form" data-marker-fields></div>
+
+          <div class="editor-coords">
+            <label>
+              X
+              <input type="number" name="x" step="0.1" />
+            </label>
+            <label>
+              Y
+              <input type="number" name="y" step="0.1" />
+            </label>
+          </div>
+          <div class="editor-actions">
+            <button type="submit" class="primary" data-marker-submit>
+              Adicionar marcador
+            </button>
+            <button type="button" data-marker-cancel>Cancelar</button>
+            <button type="button" data-marker-done>Concluir</button>
+            <button type="button" class="danger" data-marker-delete>
+              Apagar
+            </button>
+          </div>
+        </form>
+
+        <p class="editor-status" data-marker-status></p>
       </aside>
 
       <aside class="editor-panel" hidden aria-label="Editor de nomes">

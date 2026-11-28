@@ -11,11 +11,15 @@ import {
   LABEL_SCALE_MAX,
   LABEL_SCALE_MIN,
   LABEL_ZOOM_EXPONENT,
+  MARKER_REF_ZOOM,
+  MARKER_SCALE_MAX,
   MAX_ZOOM,
   MIN_ZOOM,
 } from "./config.js";
 import { GtaCRS } from "./crs.js";
 import { cleanName, createLabelManager, flatName } from "./labels.js";
+import { initMarkerEditor } from "./markerEditor.js";
+import { createMarkerManager } from "./markers.js";
 import { createGtaTileLayer } from "./tiles.js";
 
 const map = L.map("map", {
@@ -39,6 +43,10 @@ function applyLabelScale(zoom = map.getZoom()) {
   const raw = 2 ** ((zoom - LABEL_REF_ZOOM) * LABEL_ZOOM_EXPONENT);
   const scale = Math.min(LABEL_SCALE_MAX, Math.max(LABEL_SCALE_MIN, raw));
   map.getContainer().style.setProperty("--zoom-scale", scale.toFixed(3));
+
+  // Ícones: proporcionais ao mapa, sem piso (afastar nunca os faz crescer em relação a ele).
+  const markerScale = Math.min(MARKER_SCALE_MAX, 2 ** (zoom - MARKER_REF_ZOOM));
+  map.getContainer().style.setProperty("--marker-scale", markerScale.toFixed(4));
 }
 map.on("zoomanim", (e) => applyLabelScale(e.zoom));
 map.on("zoom", () => applyLabelScale());
@@ -47,6 +55,10 @@ applyLabelScale();
 
 const labels = createLabelManager(map);
 window.labels = labels;
+
+const markers = createMarkerManager(map);
+window.markers = markers;
+const markerEditor = initMarkerEditor({ markers });
 
 const [[xMin, yMin], [xMax, yMax]] = LANDMASS_BOUNDS;
 map.fitBounds(
@@ -157,6 +169,59 @@ if (legendEl) {
   L.DomEvent.disableScrollPropagation(legendEl);
 }
 
+const markersToggle = document.querySelector("[data-toggle-markers]");
+const markerEditToggle = document.querySelector("[data-toggle-marker-edit]");
+const markerPanel = document.querySelector("[data-marker-panel]");
+const legendLabelsSection = document.querySelector("[data-legend-labels]");
+const legendMarkersSection = document.querySelector("[data-legend-markers]");
+const markerFilters = document.querySelector("[data-marker-filters]");
+if (markerPanel) {
+  L.DomEvent.disableClickPropagation(markerPanel);
+  L.DomEvent.disableScrollPropagation(markerPanel);
+}
+
+/** Legenda: some enquanto um painel de edição está aberto e mostra só o que está ligado. */
+function syncLegend() {
+  const labelsOn = Boolean(labelsToggle?.checked);
+  const markersOn = Boolean(markersToggle?.checked);
+  const editingAny = Boolean(editToggle?.checked || markerEditToggle?.checked);
+  legendLabelsSection?.toggleAttribute("hidden", !labelsOn);
+  legendMarkersSection?.toggleAttribute("hidden", !markersOn);
+  legendEl?.toggleAttribute("hidden", editingAny || (!labelsOn && !markersOn));
+}
+
+/** Filtro por tipo de marcador (legenda). */
+function renderMarkerFilters() {
+  if (!markerFilters) return;
+  markerFilters.replaceChildren();
+  for (const type of markers.types) {
+    const label = document.createElement("label");
+    label.className = "marker-filter";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = true;
+    input.addEventListener("change", () => markers.setTypeVisible(type.id, input.checked));
+    const icon = document.createElement("img");
+    icon.src = type.icon;
+    icon.alt = "";
+    const text = document.createElement("span");
+    text.dataset.markerCount = type.id;
+    label.append(input, icon, text);
+    markerFilters.append(label);
+  }
+  updateMarkerCounts();
+}
+
+function updateMarkerCounts() {
+  for (const type of markers.types) {
+    const el = markerFilters?.querySelector(`[data-marker-count="${type.id}"]`);
+    if (el) el.textContent = `${type.plural} (${markers.countByType(type.id)})`;
+  }
+}
+
+renderMarkerFilters();
+markers.onChange(updateMarkerCounts);
+
 /** Escreve no campo, exceto se o usuário está digitando nele agora. */
 function setField(field, value) {
   if (document.activeElement !== field) field.value = value;
@@ -211,19 +276,53 @@ updateSaveUi();
 labelsToggle?.addEventListener("change", () => {
   if (labelsToggle.checked) {
     map.addLayer(labels.layer);
-    legendEl?.removeAttribute("hidden");
   } else {
     map.removeLayer(labels.layer);
-    legendEl?.setAttribute("hidden", "");
     if (editToggle?.checked) {
       editToggle.checked = false;
       editToggle.dispatchEvent(new Event("change"));
     }
   }
+  syncLegend();
+});
+
+markersToggle?.addEventListener("change", () => {
+  if (markersToggle.checked) {
+    map.addLayer(markers.layer);
+  } else {
+    map.removeLayer(markers.layer);
+    if (markerEditToggle?.checked) {
+      markerEditToggle.checked = false;
+      markerEditToggle.dispatchEvent(new Event("change"));
+    }
+  }
+  syncLegend();
+});
+
+/** Editar marcadores: abre o painel; é exclusivo com "Editar" (nomes). */
+markerEditToggle?.addEventListener("change", () => {
+  if (markerEditToggle.checked) {
+    if (editToggle?.checked) {
+      editToggle.checked = false;
+      editToggle.dispatchEvent(new Event("change"));
+    }
+    if (markersToggle && !markersToggle.checked) {
+      markersToggle.checked = true;
+      markersToggle.dispatchEvent(new Event("change"));
+    }
+    markerEditor.open();
+  } else {
+    markerEditor.close();
+  }
+  syncLegend();
 });
 
 editToggle?.addEventListener("change", () => {
   const on = editToggle.checked;
+  if (on && markerEditToggle?.checked) {
+    markerEditToggle.checked = false;
+    markerEditToggle.dispatchEvent(new Event("change"));
+  }
   labels.setEditing(on);
   if (on) {
     if (labelsToggle && !labelsToggle.checked) {
@@ -231,7 +330,6 @@ editToggle?.addEventListener("change", () => {
       labelsToggle.dispatchEvent(new Event("change"));
     }
     editorPanel?.removeAttribute("hidden");
-    legendEl?.setAttribute("hidden", "");
     if (editorHint) {
       editorHint.innerHTML =
         "Clique num nome para selecionar e arraste para reposicionar. <strong>Duplo clique</strong> (ou <kbd>F2</kbd>) edita o texto direto no mapa: <kbd>Enter</kbd> quebra a linha, clicar fora confirma, <kbd>Esc</kbd> cancela. Com o nome selecionado, <kbd>Enter</kbd> alterna 1 / 2 linhas. Use <strong>Novo nome</strong> e clique no mapa.";
@@ -239,10 +337,12 @@ editToggle?.addEventListener("change", () => {
   } else {
     labels.setPlacing(false);
     editorPanel?.setAttribute("hidden", "");
-    if (labelsToggle?.checked) legendEl?.removeAttribute("hidden");
     fillForm(null);
   }
+  syncLegend();
 });
+
+syncLegend();
 
 addBtn?.addEventListener("click", () => {
   if (!labels.isEditing()) {

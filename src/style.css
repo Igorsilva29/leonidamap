@@ -349,6 +349,22 @@ body.is-label-editing .map-label:active .map-label__text {
   display: none !important;
 }
 
+.editor-panel {
+  overflow-x: hidden;
+}
+
+.editor-form,
+.editor-form label {
+  min-width: 0;
+}
+
+.editor-form input,
+.editor-form select,
+.editor-form textarea {
+  width: 100%;
+  min-width: 0;
+}
+
 .editor-panel h2 {
   margin: 0;
   font-size: 0.8rem;
@@ -505,6 +521,201 @@ body.is-label-editing .map-label:active .map-label__text {
   margin: -0.25rem 0 0;
   font-size: 0.72rem;
   color: var(--muted);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.legend-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.legend-section + .legend-section {
+  margin-top: 0.4rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line);
+}
+
+.marker-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.marker-filter input {
+  accent-color: var(--accent);
+}
+
+.marker-filter img {
+  width: 20px;
+  height: auto;
+  flex: 0 0 auto;
+}
+
+.editor-status.is-error {
+  color: #e07a7a;
+}
+
+.editor-panel select:disabled {
+  opacity: 0.6;
+}
+
+/* Marcadores (carros etc.) */
+.map-marker {
+  background: transparent !important;
+  border: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: visible;
+}
+
+/* Seletor reforçado: o Leaflet define `.leaflet-container .leaflet-marker-pane img { width: auto }`. */
+.leaflet-container .map-marker .map-marker__icon {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  /* Proporcional ao mapa (--marker-scale definido em main.js): sem piso, nunca "cresce" ao afastar. */
+  width: calc(var(--marker-size, 30px) * var(--marker-scale, 1));
+  height: auto;
+  max-width: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    width 0.2s ease,
+    opacity 0.3s ease,
+    transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1),
+    filter 0.2s ease;
+}
+
+/* Hover: sobe um pouco e cresce com um leve "pulo"; o JS também o traz para cima dos nomes. */
+.leaflet-container .map-marker .map-marker__icon:hover {
+  transform: translate(-50%, -62%) scale(1.35);
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
+}
+
+/* Longe demais (abaixo do minZoom do tipo): some com fade e não recebe clique. */
+.map-marker.is-zoom-hidden .map-marker__icon {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.is-marker-editing #map {
+  cursor: crosshair;
+}
+
+body.is-marker-editing .map-marker__icon {
+  cursor: grab;
+}
+
+.map-marker.is-selected .map-marker__icon {
+  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 6px var(--accent));
+}
+
+.marker-popup-wrap .leaflet-popup-content-wrapper,
+.marker-popup-wrap .leaflet-popup-tip {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+.marker-popup-wrap .leaflet-popup-content {
+  margin: 0.7rem 0.9rem;
+  font-family: var(--font-body);
+}
+
+.marker-popup-wrap a.leaflet-popup-close-button {
+  color: var(--muted);
+}
+
+.marker-popup__image {
+  display: block;
+  margin: 0 0 0.6rem;
+}
+
+.marker-popup__image img {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  max-height: 150px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+
+.image-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.image-field__title {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.image-field__preview {
+  width: 100%;
+  max-height: 140px;
+  object-fit: cover;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+}
+
+.image-field input[type="file"] {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.image-field__note {
+  font-size: 0.72rem;
+  color: var(--accent);
+}
+
+.image-field__note.is-error {
+  color: #e07a7a;
+}
+
+.image-field button {
+  align-self: flex-start;
+}
+
+.marker-popup__type {
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.marker-popup__title {
+  margin: 0.15rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.marker-popup dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.8rem;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.marker-popup dt {
+  color: var(--muted);
+}
+
+.marker-popup dd {
+  margin: 0;
 }
 
 @media (max-width: 640px) {
