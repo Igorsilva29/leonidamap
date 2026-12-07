@@ -106,13 +106,13 @@ function popupHtml(item) {
  * (arrastar / editar / criar), filtro por tipo e salvamento no markers.json.
  */
 export function createMarkerManager(map) {
-  // Painel próprio, abaixo do painel padrão de marcadores (600) onde ficam os nomes:
-  // os ícones sempre ficam por trás dos textos, em qualquer zoom.
+  // Painel próprio, acima do painel padrão de marcadores (600) onde ficam os nomes:
+  // os ícones sempre ficam por cima de tudo (nomes e mapa), em qualquer zoom.
   const iconPane = map.createPane(ICON_PANE);
-  iconPane.style.zIndex = "590";
-  // Com o mouse em cima, o ícone passa para esta camada: acima dos nomes (600), abaixo do popup (700).
+  iconPane.style.zIndex = "650";
+  // Com o mouse em cima, o ícone passa para esta camada: acima dos demais ícones, abaixo do popup (700).
   const hoverPane = map.createPane(HOVER_PANE);
-  hoverPane.style.zIndex = "650";
+  hoverPane.style.zIndex = "660";
 
   const layer = L.layerGroup().addTo(map);
   const stored = loadStored();

@@ -9,7 +9,8 @@
     "access": "",
     "insurance": true,
     "tracker": true,
-    "storage": ""
+    "storage": "",
+    "image": ""
   },
   {
     "id": "car-mwzttq424swl",
@@ -21,6 +22,98 @@
     "access": "",
     "insurance": true,
     "tracker": true,
-    "storage": ""
+    "storage": "",
+    "image": ""
+  },
+  {
+    "id": "car-mx0ax6fb6oqo",
+    "type": "car",
+    "x": -6959.5,
+    "y": -117.6,
+    "name": "SKYLINE",
+    "carType": "sports",
+    "access": "",
+    "insurance": true,
+    "tracker": true,
+    "storage": "",
+    "image": ""
+  },
+  {
+    "id": "car-mx0bhfb5nxby",
+    "type": "car",
+    "x": -6646,
+    "y": 2657.7,
+    "name": "Eclipse",
+    "carType": "sports",
+    "access": "",
+    "insurance": false,
+    "tracker": false,
+    "storage": "",
+    "image": ""
+  },
+  {
+    "id": "car-mx0bnmkzyvcz",
+    "type": "car",
+    "x": -5545,
+    "y": 2247.9,
+    "name": "Ferrari",
+    "carType": "",
+    "access": "",
+    "insurance": false,
+    "tracker": false,
+    "storage": "",
+    "image": ""
+  },
+  {
+    "id": "car-mx0brn6ogqml",
+    "type": "car",
+    "x": -3064.9,
+    "y": -3538.8,
+    "name": "Buggati",
+    "carType": "",
+    "access": "",
+    "insurance": false,
+    "tracker": false,
+    "storage": "",
+    "image": ""
+  },
+  {
+    "id": "car-mx0by0lk0ak4",
+    "type": "car",
+    "x": -3704.5,
+    "y": 4250.6,
+    "name": "Dodge Americano (Fast and Furious)",
+    "carType": "",
+    "access": "",
+    "insurance": false,
+    "tracker": false,
+    "storage": "",
+    "image": ""
+  },
+  {
+    "id": "car-mx0c23sgtvdi",
+    "type": "car",
+    "x": 1234.5,
+    "y": -467.7,
+    "name": "Mclaren",
+    "carType": "sports",
+    "access": "",
+    "insurance": false,
+    "tracker": false,
+    "storage": "",
+    "image": ""
+  },
+  {
+    "id": "car-mx0c4rplrmzk",
+    "type": "car",
+    "x": -7294.3,
+    "y": 480.9,
+    "name": "Ferrari SF90",
+    "carType": "luxury",
+    "access": "",
+    "insurance": false,
+    "tracker": false,
+    "storage": "",
+    "image": ""
   }
 ]

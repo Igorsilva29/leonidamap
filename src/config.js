@@ -35,7 +35,7 @@ export const LABEL_SCALE_MAX = 2.5;
  * A largura-base de cada tipo (iconWidth) vale em REF_ZOOM.
  */
 export const MARKER_REF_ZOOM = 3;
-export const MARKER_SCALE_MAX = 1.5;
+export const MARKER_SCALE_MAX = 1.15;
 
 export const DEFAULT_CENTER = [-2000, 1500]; // [y, x] → L.latLng(y, x)
 export const DEFAULT_ZOOM = 2;

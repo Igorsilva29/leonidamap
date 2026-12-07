@@ -23,12 +23,12 @@ export const MARKER_TYPES = [
     plural: "Carros",
     icon: carLuxuryIcon,
     /** Largura do ícone (px) no zoom de referência; cresce/diminui com --zoom-scale. */
-    iconWidth: 24,
+    iconWidth: 18,
     /**
      * Zoom a partir do qual o ícone aparece (some ao afastar mais que isso).
-     * 1,5 = depois da camada dos condados; os nomes de cidade entram no mesmo zoom.
+     * 1 = quase o zoom mais afastado do mapa (teste).
      */
-    minZoom: 1.5,
+    minZoom: 1,
     fields: [
       {
         key: "name",
