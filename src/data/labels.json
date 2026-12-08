@@ -953,5 +953,23 @@
     "county": "leonard-county",
     "x": -1928,
     "y": 2161.1
+  },
+  {
+    "id": "novo-lugar",
+    "name": "Boone\nSpeedway",
+    "kind": "area",
+    "parent": "hamlet",
+    "county": "vice-dale-county",
+    "x": -3099.5,
+    "y": -3388.8
+  },
+  {
+    "id": "novo-lugar-2",
+    "name": "Tortoise Head\nPower Plant",
+    "kind": "area",
+    "parent": "hamlet-2",
+    "county": "vice-dale-county",
+    "x": -1550,
+    "y": -3582
   }
 ]

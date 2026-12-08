@@ -20,6 +20,8 @@ import { GtaCRS } from "./crs.js";
 import { cleanName, createLabelManager, flatName } from "./labels.js";
 import { initMarkerEditor } from "./markerEditor.js";
 import { createMarkerManager } from "./markers.js";
+import { initRegionEditor } from "./regionEditor.js";
+import { createRegionManager } from "./regions.js";
 import { createGtaTileLayer } from "./tiles.js";
 
 const map = L.map("map", {
@@ -60,6 +62,10 @@ const markers = createMarkerManager(map);
 window.markers = markers;
 const markerEditor = initMarkerEditor({ markers });
 
+const regions = createRegionManager(map, { labels });
+window.regions = regions;
+const regionEditor = initRegionEditor({ regions });
+
 const [[xMin, yMin], [xMax, yMax]] = LANDMASS_BOUNDS;
 map.fitBounds(
   [
@@ -72,7 +78,7 @@ map.fitBounds(
 const labelsToggle = document.querySelector("[data-toggle-labels]");
 const editToggle = document.querySelector("[data-toggle-edit]");
 const legendEl = document.querySelector(".legend-labels");
-const editorPanel = document.querySelector(".editor-panel");
+const editorPanel = document.querySelector("[data-label-panel]");
 const editorForm = document.querySelector("[data-editor-form]");
 const editorHint = document.querySelector("[data-editor-hint]");
 const editorStatus = document.querySelector("[data-editor-status]");
@@ -180,11 +186,27 @@ if (markerPanel) {
   L.DomEvent.disableScrollPropagation(markerPanel);
 }
 
+const regionsToggle = document.querySelector("[data-toggle-regions]");
+const regionEditToggle = document.querySelector("[data-toggle-region-edit]");
+if (regionEditor.panel) {
+  L.DomEvent.disableClickPropagation(regionEditor.panel);
+  L.DomEvent.disableScrollPropagation(regionEditor.panel);
+}
+
+/** Desliga um botão da barra (se ligado), disparando o mesmo fluxo do clique. */
+function turnOff(toggle) {
+  if (!toggle?.checked) return;
+  toggle.checked = false;
+  toggle.dispatchEvent(new Event("change"));
+}
+
 /** Legenda: some enquanto um painel de edição está aberto e mostra só o que está ligado. */
 function syncLegend() {
   const labelsOn = Boolean(labelsToggle?.checked);
   const markersOn = Boolean(markersToggle?.checked);
-  const editingAny = Boolean(editToggle?.checked || markerEditToggle?.checked);
+  const editingAny = Boolean(
+    editToggle?.checked || markerEditToggle?.checked || regionEditToggle?.checked,
+  );
   legendLabelsSection?.toggleAttribute("hidden", !labelsOn);
   legendMarkersSection?.toggleAttribute("hidden", !markersOn);
   legendEl?.toggleAttribute("hidden", editingAny || (!labelsOn && !markersOn));
@@ -302,6 +324,7 @@ markersToggle?.addEventListener("change", () => {
 /** Editar marcadores: abre o painel; é exclusivo com "Editar" (nomes). */
 markerEditToggle?.addEventListener("change", () => {
   if (markerEditToggle.checked) {
+    turnOff(regionEditToggle);
     if (editToggle?.checked) {
       editToggle.checked = false;
       editToggle.dispatchEvent(new Event("change"));
@@ -319,6 +342,7 @@ markerEditToggle?.addEventListener("change", () => {
 
 editToggle?.addEventListener("change", () => {
   const on = editToggle.checked;
+  if (on) turnOff(regionEditToggle);
   if (on && markerEditToggle?.checked) {
     markerEditToggle.checked = false;
     markerEditToggle.dispatchEvent(new Event("change"));
@@ -338,6 +362,31 @@ editToggle?.addEventListener("change", () => {
     labels.setPlacing(false);
     editorPanel?.setAttribute("hidden", "");
     fillForm(null);
+  }
+  syncLegend();
+});
+
+regionsToggle?.addEventListener("change", () => {
+  if (regionsToggle.checked) {
+    map.addLayer(regions.layer);
+  } else {
+    map.removeLayer(regions.layer);
+    turnOff(regionEditToggle);
+  }
+});
+
+/** Editar regiões: abre o painel; é exclusivo com os outros dois editores. */
+regionEditToggle?.addEventListener("change", () => {
+  if (regionEditToggle.checked) {
+    turnOff(editToggle);
+    turnOff(markerEditToggle);
+    if (regionsToggle && !regionsToggle.checked) {
+      regionsToggle.checked = true;
+      regionsToggle.dispatchEvent(new Event("change"));
+    }
+    regionEditor.open();
+  } else {
+    regionEditor.close();
   }
   syncLegend();
 });

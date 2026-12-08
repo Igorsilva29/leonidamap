@@ -223,6 +223,75 @@ function saveMarkersPlugin() {
   };
 }
 
+const REGIONS_FILE = path.join(__dirname, "src", "data", "regions.json");
+
+function isValidRegion(item) {
+  return (
+    item &&
+    typeof item.id === "string" &&
+    Array.isArray(item.polygons) &&
+    item.polygons.every(
+      (ring) =>
+        Array.isArray(ring) &&
+        ring.length >= 3 &&
+        ring.every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])),
+    )
+  );
+}
+
+/** Só em `npm run dev`: o editor de regiões faz POST em /__save-regions (grava src/data/regions.json). */
+function saveRegionsPlugin() {
+  return {
+    name: "leonida-save-regions",
+    configureServer(server) {
+      server.middlewares.use("/__save-regions", (req, res) => {
+        if (req.method !== "POST") {
+          res.statusCode = 405;
+          res.end("Use POST.");
+          return;
+        }
+        let body = "";
+        let tooBig = false;
+        req.on("data", (chunk) => {
+          body += chunk;
+          if (body.length > MAX_BODY_BYTES) {
+            tooBig = true;
+            req.destroy();
+          }
+        });
+        req.on("end", () => {
+          if (tooBig) return;
+          try {
+            const data = JSON.parse(body);
+            if (!Array.isArray(data) || !data.every(isValidRegion)) {
+              res.statusCode = 400;
+              res.end("JSON inválido: esperado uma lista de contornos com id e polygons.");
+              return;
+            }
+            if (fs.existsSync(REGIONS_FILE)) {
+              fs.mkdirSync(BACKUP_DIR, { recursive: true });
+              const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+              fs.copyFileSync(REGIONS_FILE, path.join(BACKUP_DIR, `regions-${stamp}.json`));
+              const old = fs
+                .readdirSync(BACKUP_DIR)
+                .filter((name) => /^regions-\d{4}.*\.json$/.test(name))
+                .sort()
+                .slice(0, -MAX_BACKUPS);
+              for (const name of old) fs.rmSync(path.join(BACKUP_DIR, name), { force: true });
+            }
+            fs.writeFileSync(REGIONS_FILE, JSON.stringify(data) + "\n");
+            res.statusCode = 200;
+            res.end("ok");
+          } catch (error) {
+            res.statusCode = 500;
+            res.end(String(error?.message || error));
+          }
+        });
+      });
+    },
+  };
+}
+
 const TILE_CACHE_ROOT = path.join(__dirname, "public", "tiles");
 const TILE_PATH = /^\/([a-z0-9,-]+)\/(\d{1,2})\/(\d{1,2}),(\d{1,3}),(\d{1,3})\.jpg$/i;
 /** Downloads em andamento (evita baixar o mesmo tile duas vezes em paralelo). */
@@ -308,7 +377,7 @@ function tileCachePlugin() {
 }
 
 export default defineConfig({
-  plugins: [saveLabelsPlugin(), saveMarkersPlugin(), tileCachePlugin()],
+  plugins: [saveLabelsPlugin(), saveMarkersPlugin(), saveRegionsPlugin(), tileCachePlugin()],
   server: {
     // Notas em .cursor/ não fazem parte do app; no Windows, vigiar um arquivo aberto
     // em outro programa derruba o servidor com EBUSY. O cache de tiles tem milhares

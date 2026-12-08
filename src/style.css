@@ -718,6 +718,69 @@ body.is-marker-editing .map-marker__icon {
   margin: 0;
 }
 
+/* Contornos de regiões */
+.region-shape {
+  animation: region-in 0.18s ease;
+}
+
+@keyframes region-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.leaflet-tooltip.region-tooltip {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: var(--font-body);
+  font-weight: 650;
+}
+
+.leaflet-tooltip.region-tooltip::before {
+  display: none;
+}
+
+.region-handle {
+  border-radius: 50%;
+  border: 2px solid #000;
+  background: #fff;
+  cursor: grab;
+}
+
+.region-handle--mid {
+  opacity: 0.55;
+}
+
+.region-handle--move {
+  background: var(--accent);
+  cursor: move;
+}
+
+.region-handle--scale {
+  border-radius: 2px;
+  cursor: nwse-resize;
+}
+
+.region-handle--rotate {
+  background: #ffd166;
+}
+
+body.is-region-editing #map {
+  cursor: crosshair;
+}
+
+/* Desenhando por cima de um marcador, o clique precisa chegar ao mapa. */
+body.is-region-editing .map-marker__icon {
+  pointer-events: none !important;
+}
+
+.editor-panel button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 @media (max-width: 640px) {
   .editor-panel {
     top: auto;

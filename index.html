@@ -26,12 +26,20 @@
             Marcadores
           </label>
           <label class="toggle">
+            <input type="checkbox" data-toggle-regions checked />
+            Regiões
+          </label>
+          <label class="toggle">
             <input type="checkbox" data-toggle-edit />
             Editar
           </label>
           <label class="toggle">
             <input type="checkbox" data-toggle-marker-edit />
             Editar marcadores
+          </label>
+          <label class="toggle">
+            <input type="checkbox" data-toggle-region-edit />
+            Editar regiões
           </label>
         </div>
       </header>
@@ -102,7 +110,48 @@
         <p class="editor-status" data-marker-status></p>
       </aside>
 
-      <aside class="editor-panel" hidden aria-label="Editor de nomes">
+      <aside class="editor-panel" hidden data-region-panel aria-label="Editor de regiões">
+        <h2>Regiões</h2>
+        <p class="editor-hint">
+          Escolha o nome, clique em <strong>Desenhar contorno</strong> e vá
+          clicando ao redor da área. Feche clicando no primeiro ponto, com duplo
+          clique ou <kbd>Enter</kbd>. <kbd>Backspace</kbd> desfaz um ponto e
+          <kbd>Esc</kbd> cancela. Pontos grudam nos vizinhos (<kbd>Alt</kbd>
+          desliga); botão direito num ponto o remove.
+        </p>
+
+        <div class="editor-toolbar">
+          <button type="button" class="primary" data-region-save>
+            Salvar no projeto
+          </button>
+          <button type="button" data-region-download>Baixar JSON</button>
+          <button type="button" class="danger" data-region-reset>Resetar</button>
+        </div>
+        <p class="editor-save-status" data-region-save-status></p>
+
+        <div class="editor-form">
+          <label>
+            Área de
+            <select data-region-select></select>
+          </label>
+        </div>
+
+        <div class="editor-actions">
+          <button type="button" data-region-draw>Desenhar contorno</button>
+          <button type="button" class="primary" data-region-finish hidden>Concluir</button>
+          <button type="button" data-region-undo hidden>Desfazer ponto</button>
+          <button type="button" data-region-cancel hidden>Cancelar</button>
+          <button type="button" class="danger" data-region-delete hidden>Apagar contorno</button>
+          <button type="button" data-region-import>Importar forma (SVG / GeoJSON)</button>
+          <button type="button" class="primary" data-region-place hidden>Confirmar posição</button>
+          <button type="button" data-region-discard hidden>Descartar forma</button>
+        </div>
+        <input type="file" accept=".svg,.geojson,.json" data-region-file hidden />
+
+        <p class="editor-status" data-region-status></p>
+      </aside>
+
+      <aside class="editor-panel" hidden data-label-panel aria-label="Editor de nomes">
         <h2>Editor de nomes</h2>
         <p class="editor-hint" data-editor-hint>
           Ative <strong>Editar</strong>, clique num nome para selecionar e
