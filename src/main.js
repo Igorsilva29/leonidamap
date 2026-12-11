@@ -200,6 +200,27 @@ function turnOff(toggle) {
   toggle.dispatchEvent(new Event("change"));
 }
 
+function confirmLeave(what, manager) {
+  if (!manager.isDirty()) return;
+  if (
+    confirm(
+      `Há alterações não salvas em ${what}.\n\nOk = Salvar no projeto · Cancelar = outras opções`,
+    )
+  ) {
+    manager.saveToProject().then((result) => {
+      if (!result.ok) {
+        alert(`Não foi possível salvar ${what}: ${result.message}\nO rascunho continua neste navegador.`);
+      }
+    });
+  } else if (
+    confirm(
+      `Descartar as alterações em ${what} e voltar ao que está salvo?\n\nOk = descartar · Cancelar = manter o rascunho`,
+    )
+  ) {
+    manager.resetToSeed();
+  }
+}
+
 /** Legenda: some enquanto um painel de edição está aberto e mostra só o que está ligado. */
 function syncLegend() {
   const labelsOn = Boolean(labelsToggle?.checked);
@@ -335,6 +356,7 @@ markerEditToggle?.addEventListener("change", () => {
     }
     markerEditor.open();
   } else {
+    confirmLeave("os marcadores", markers);
     markerEditor.close();
   }
   syncLegend();
@@ -359,6 +381,7 @@ editToggle?.addEventListener("change", () => {
         "Clique num nome para selecionar e arraste para reposicionar. <strong>Duplo clique</strong> (ou <kbd>F2</kbd>) edita o texto direto no mapa: <kbd>Enter</kbd> quebra a linha, clicar fora confirma, <kbd>Esc</kbd> cancela. Com o nome selecionado, <kbd>Enter</kbd> alterna 1 / 2 linhas. Use <strong>Novo nome</strong> e clique no mapa.";
     }
   } else {
+    confirmLeave("os nomes", labels);
     labels.setPlacing(false);
     editorPanel?.setAttribute("hidden", "");
     fillForm(null);
@@ -386,9 +409,17 @@ regionEditToggle?.addEventListener("change", () => {
     }
     regionEditor.open();
   } else {
+    confirmLeave("as regiões", regions);
     regionEditor.close();
   }
   syncLegend();
+});
+
+window.addEventListener("beforeunload", (event) => {
+  if (labels.isDirty() || markers.isDirty() || regions.isDirty()) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
 });
 
 syncLegend();

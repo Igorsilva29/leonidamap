@@ -432,6 +432,16 @@ export function createMarkerManager(map) {
     return { ok: true, message: `${items.length} marcadores salvos em markers.json.` };
   }
 
+  function resetToSeed() {
+    localStorage.removeItem(STORAGE_KEY);
+    items = normalizeAll(seed);
+    dirty = false;
+    selectedId = null;
+    rebuildAll();
+    emitChange();
+    emitSelect();
+  }
+
   rebuildAll();
 
   // Depois de salvar, o Vite avisa que o JSON mudou: só atualiza a base, sem recarregar a página.
@@ -452,6 +462,7 @@ export function createMarkerManager(map) {
     removeSelected,
     setEditing,
     isEditing: () => editing,
+    resetToSeed,
     setTypeVisible,
     countByType,
     startPlacing,

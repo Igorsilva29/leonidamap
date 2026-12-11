@@ -425,6 +425,22 @@ export function createRegionManager(map, { labels }) {
     commit();
   }
 
+  function relink(newId) {
+    const region = getRegion(selectedId);
+    if (!region || !newId || newId === region.id) return;
+    cancelDrawing();
+    cancelImport();
+    const target = getRegion(newId);
+    if (target) {
+      target.polygons.push(...region.polygons);
+      items = items.filter((item) => item !== region);
+    } else {
+      region.id = newId;
+    }
+    selectedId = newId;
+    commit();
+  }
+
   function setEditing(next) {
     editing = Boolean(next);
     if (!editing) {
@@ -461,7 +477,11 @@ export function createRegionManager(map, { labels }) {
       addPoint(e.latlng, e.originalEvent?.altKey);
       return;
     }
-    const hit = candidatesAt(toPoint(e.latlng)).sort((a, b) => a.area - b.area)[0];
+    const point = toPoint(e.latlng);
+    const sizeOf = (region) => region.polygons.reduce((sum, ring) => sum + polygonArea(ring), 0);
+    const hit = items
+      .filter((region) => region.polygons.some((ring) => pointInPolygon(point, ring)))
+      .sort((a, b) => sizeOf(a) - sizeOf(b))[0];
     if (hit) select(hit.id);
   });
   map.on("dblclick", () => finishDrawing());
@@ -558,6 +578,8 @@ export function createRegionManager(map, { labels }) {
     cancelDrawing,
     undoPoint,
     removeSelected,
+    relink,
+    getOrphanIds: () => items.filter((item) => !getLabel(item.id)).map((item) => item.id),
     startImport,
     confirmImport,
     cancelImport,

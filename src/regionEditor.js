@@ -19,6 +19,8 @@ export function initRegionEditor({ regions }) {
   const fileInput = $("[data-region-file]");
   const placeBtn = $("[data-region-place]");
   const discardBtn = $("[data-region-discard]");
+  const relinkField = $("[data-region-relink-field]");
+  const relinkSelect = $("[data-region-relink]");
 
   /** Lista de nomes por tipo; ✓ marca os que já têm contorno. */
   function fillOptions() {
@@ -36,7 +38,31 @@ export function initRegionEditor({ regions }) {
         });
       if (group.children.length) select.append(group);
     }
+    const orphans = regions.getOrphanIds();
+    if (orphans.length) {
+      const group = document.createElement("optgroup");
+      group.label = "⚠ Sem vínculo";
+      for (const id of orphans) group.append(new Option(id, id));
+      select.append(group);
+    }
     select.value = regions.getSelectedId() || "";
+  }
+
+  function fillRelinkOptions(currentId) {
+    relinkSelect.replaceChildren(new Option("— escolha o novo nome —", ""));
+    for (const kind of LABEL_KINDS) {
+      const group = document.createElement("optgroup");
+      group.label = kind.label;
+      regions
+        .getLabels()
+        .filter((item) => item.kind === kind.id && item.id !== currentId)
+        .sort((a, b) => flatName(a.name).localeCompare(flatName(b.name)))
+        .forEach((item) => {
+          const mark = regions.getRegion(item.id) ? "✓ " : "";
+          group.append(new Option(mark + flatName(item.name), item.id));
+        });
+      if (group.children.length) relinkSelect.append(group);
+    }
   }
 
   function updateSaveUi(message, isError = false) {
@@ -68,6 +94,9 @@ export function initRegionEditor({ regions }) {
     importBtn.disabled = !id;
     placeBtn.hidden = discardBtn.hidden = !importing;
     if (importing) drawBtn.hidden = deleteBtn.hidden = true;
+    const orphan = Boolean(region) && !regions.getLabel(id);
+    relinkField.hidden = !region || drawing || importing;
+    if (!relinkField.hidden) fillRelinkOptions(id);
 
     if (importing) {
       status.textContent =
@@ -76,6 +105,8 @@ export function initRegionEditor({ regions }) {
       status.textContent = `Desenhando: ${points} ponto(s). Clique no mapa para adicionar.`;
     } else if (!id) {
       status.textContent = "Escolha um nome na lista ou clique num contorno existente.";
+    } else if (orphan) {
+      status.textContent = "Contorno sem vínculo. Escolhe um nome em 'Vincular contorno a'.";
     } else if (region) {
       status.textContent = `Contorno com ${region.polygons.length} parte(s). Arraste os pontos para ajustar.`;
     } else {
@@ -87,6 +118,21 @@ export function initRegionEditor({ regions }) {
   select.addEventListener("change", () => {
     regions.select(select.value);
     select.blur();
+  });
+
+  relinkSelect.addEventListener("change", () => {
+    const newId = relinkSelect.value;
+    relinkSelect.blur();
+    if (!newId) return;
+    const name = flatName(regions.getLabel(newId).name);
+    if (
+      regions.getRegion(newId) &&
+      !confirm(`"${name}" já tem contorno. Juntar os dois? Separar depois não é simples.`)
+    ) {
+      relinkSelect.value = "";
+      return;
+    }
+    regions.relink(newId);
   });
 
   const actions = [
@@ -115,8 +161,10 @@ export function initRegionEditor({ regions }) {
     }
   });
   deleteBtn.addEventListener("click", () => {
-    const label = regions.getLabel(regions.getSelectedId());
-    if (label && confirm(`Apagar o contorno de “${flatName(label.name)}”?`)) {
+    const id = regions.getSelectedId();
+    const label = regions.getLabel(id);
+    const name = label ? flatName(label.name) : id;
+    if (confirm(`Apagar o contorno de "${name}"?`)) {
       regions.removeSelected();
     }
   });
@@ -131,8 +179,16 @@ export function initRegionEditor({ regions }) {
     }
   });
   saveBtn.addEventListener("click", async () => {
+    if (
+      orphans.length &&
+      !confirm(
+        `${orphans.lgenth} contorno(s) sem nome vinculado: ${orphans.join(", ")}.\n\nSalvar mesmo assim?`,
+      )
+    ) {
+      return;
+    }
     saveBtn.disabled = true;
-    updateSaveUi("Salvando…");
+    updateSaveUi("Salvando...");
     const result = await regions.saveToProject();
     saveBtn.disabled = false;
     updateSaveUi(result.message, !result.ok);
