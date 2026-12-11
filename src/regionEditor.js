@@ -179,6 +179,7 @@ export function initRegionEditor({ regions }) {
     }
   });
   saveBtn.addEventListener("click", async () => {
+    const orphans = regions.getOrphanIds();
     if (
       orphans.length &&
       !confirm(
