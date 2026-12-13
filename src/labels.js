@@ -35,7 +35,7 @@ const PARENT_STEP = 0.25;
  * Zoom em que o nome começa a sumir, por tipo (some por completo FADE_OUT_WIDTH depois):
  */
 const FADE_OUT_START = {
-  county: 1.75, // ~metade da ilha na tela: já está "dentro" do condado
+  county: 0.75, // ~metade da ilha na tela: já está "dentro" do condado
   region: 3.5,
   city: 3.5,
   area: 3.75,

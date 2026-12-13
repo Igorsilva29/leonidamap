@@ -276,11 +276,11 @@
   },
   {
     "id": "mile-zero-air-station",
-    "name": "Mile Zero Air Station",
+    "name": "Mile Zero\nAir Station",
     "kind": "city",
     "county": "mariana-county",
-    "x": -6956.5,
-    "y": -6402.9,
+    "x": -7080.3,
+    "y": -6690.1,
     "n": 1
   },
   {
@@ -345,8 +345,8 @@
     "name": "Riquezas Keys",
     "kind": "key",
     "county": "mariana-county",
-    "x": -8082.5,
-    "y": -5418.8,
+    "x": -7944.8,
+    "y": -5876,
     "n": 1
   },
   {
@@ -357,15 +357,6 @@
     "x": -5773.6,
     "y": -6359.9,
     "n": 1
-  },
-  {
-    "id": "goose-key",
-    "name": "Goose Key",
-    "kind": "key",
-    "county": "mariana-county",
-    "x": -6600.4,
-    "y": -6379.6,
-    "n": 3
   },
   {
     "id": "maroon-key",
@@ -381,8 +372,8 @@
     "name": "Abismo Key",
     "kind": "key",
     "county": "mariana-county",
-    "x": -4986.2,
-    "y": -7310.1,
+    "x": -4483.6,
+    "y": -7329.3,
     "n": 9
   },
   {
@@ -904,5 +895,14 @@
     "county": "vice-dale-county",
     "x": -2088.8,
     "y": -2805.3
+  },
+  {
+    "id": "novo-lugar-3",
+    "name": "North\nMariana Country",
+    "kind": "region",
+    "parent": "mariana-county",
+    "county": "mariana-county",
+    "x": -4582.3,
+    "y": -978.4
   }
 ]
