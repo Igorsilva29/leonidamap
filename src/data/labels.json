@@ -287,11 +287,11 @@
   {
     "id": "port-vice-city",
     "name": "Port Vice City",
-    "kind": "city",
+    "kind": "area",
     "parent": "vice-city",
     "county": "vice-dale-county",
-    "x": 956,
-    "y": -416,
+    "x": 916.1,
+    "y": -493.2,
     "n": 34
   },
   {
@@ -411,8 +411,8 @@
     "name": "Catalan Key",
     "kind": "key",
     "county": "vice-dale-county",
-    "x": -7.4,
-    "y": -2187.5,
+    "x": -125.2,
+    "y": -2167.6,
     "n": 34
   },
   {
@@ -420,8 +420,8 @@
     "name": "Gloriana Key",
     "kind": "key",
     "county": "vice-dale-county",
-    "x": 1058.9,
-    "y": -1791.6,
+    "x": 966.5,
+    "y": -1699.1,
     "n": 52
   },
   {
@@ -438,8 +438,8 @@
     "name": "Dalton Island",
     "kind": "key",
     "county": "vice-dale-county",
-    "x": 1984,
-    "y": -1197.9,
+    "x": 1886,
+    "y": -1272,
     "n": 40
   },
   {
