@@ -1,6 +1,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./style.css";
+import "./explorer.css";
 
 import {
   DEFAULT_CENTER,

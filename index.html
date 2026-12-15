@@ -45,6 +45,35 @@
       </header>
 
       <main id="map" aria-label="Mapa de Leonida"></main>
+      <aside class="explorer" data-explorer arial-label="Explorar">
+        <header className="explorer-header">
+          <h2>Explorar</h2>
+          <button
+            type="button"
+            data-explorer-toggle
+            aria-expanded="true"
+            aria-label="Minimizar painel"
+          >
+            –
+          </button>
+        </header>
+
+        <div class="explorer-body" data-explorer-body>
+          <div class="explorer-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              data-explorer-tab="markers"
+            >
+              Marcadores
+            </button>
+          </div>
+
+          <input type="search" placeholder="Buscar..." data-explorer-search />
+
+          <div class="explorer-list" data-explorer-list></div>
+        </div>
+      </aside>
 
       <aside class="legend-labels" aria-label="Legenda">
         <div class="legend-section" data-legend-labels>
