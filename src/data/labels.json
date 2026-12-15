@@ -278,7 +278,7 @@
   {
     "id": "mile-zero-air-station",
     "name": "Mile Zero\nAir Station",
-    "kind": "city",
+    "kind": "area",
     "county": "mariana-county",
     "x": -7080.3,
     "y": -6690.1,
