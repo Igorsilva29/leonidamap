@@ -59,13 +59,13 @@ const CATALOG = [
   ["Vice-Dale County", "county"],
   ["Mariana County", "county"],
 
-  // Regiões / cidades grandes (CAPS no poster)
-  ["Vice City", "region"],
-  ["Vice Beach", "region"],
-  ["Port Gellhorn", "region"],
-  ["Ambrosia", "region"],
-  ["Grassrivers", "region"],
-  ["Hamlet", "region"],
+  // Cidades (CAPS no poster)
+  ["Vice City", "city"],
+  ["Vice Beach", "city"],
+  ["Port Gellhorn", "city"],
+  ["Ambrosia", "city"],
+  ["Grassrivers", "city"],
+  ["Hamlet", "city"],
 
   // Áreas / parques
   ["Mount Kalaga National Park", "area", "Mount Kalaga"],
@@ -77,7 +77,7 @@ const CATALOG = [
   ["Emerald Springs", "area"],
   ["Richard Barebone State Park", "area", "Barebone"],
 
-  // Cidades / vilas
+  // Cidades menores no poster
   ["Key Lento", "city"],
   ["Watson Bay", "city"],
   ["Capri", "city"],

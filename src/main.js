@@ -18,6 +18,7 @@ import {
   MIN_ZOOM,
 } from "./config.js";
 import { GtaCRS } from "./crs.js";
+import { initExplorer } from "./explorer.js";
 import { cleanName, createLabelManager, flatName } from "./labels.js";
 import { initMarkerEditor } from "./markerEditor.js";
 import { createMarkerManager } from "./markers.js";
@@ -31,7 +32,7 @@ const map = L.map("map", {
   maxZoom: MAX_ZOOM,
   zoomSnap: 0.25,
   zoomDelta: 0.5,
-  attributionControl: true,
+  attributionControl: false,
   zoomControl: true,
 });
 
@@ -49,7 +50,9 @@ function applyLabelScale(zoom = map.getZoom()) {
 
   // Ícones: proporcionais ao mapa, sem piso (afastar nunca os faz crescer em relação a ele).
   const markerScale = Math.min(MARKER_SCALE_MAX, 2 ** (zoom - MARKER_REF_ZOOM));
-  map.getContainer().style.setProperty("--marker-scale", markerScale.toFixed(4));
+  map
+    .getContainer()
+    .style.setProperty("--marker-scale", markerScale.toFixed(4));
 }
 map.on("zoomanim", (e) => applyLabelScale(e.zoom));
 map.on("zoom", () => applyLabelScale());
@@ -93,11 +96,10 @@ const zoomInfo = document.querySelector("[data-zoom-info]");
 const breakBtn = document.querySelector("[data-toggle-break]");
 const KIND_LABEL = {
   county: "Condado",
-  region: "Região",
   city: "Cidade",
   area: "Área",
   district: "Bairro",
-  key: "Key",
+  key: "Ilha",
   water: "Água",
 };
 
@@ -210,7 +212,9 @@ function confirmLeave(what, manager) {
   ) {
     manager.saveToProject().then((result) => {
       if (!result.ok) {
-        alert(`Não foi possível salvar ${what}: ${result.message}\nO rascunho continua neste navegador.`);
+        alert(
+          `Não foi possível salvar ${what}: ${result.message}\nO rascunho continua neste navegador.`,
+        );
       }
     });
   } else if (
@@ -227,7 +231,9 @@ function syncLegend() {
   const labelsOn = Boolean(labelsToggle?.checked);
   const markersOn = Boolean(markersToggle?.checked);
   const editingAny = Boolean(
-    editToggle?.checked || markerEditToggle?.checked || regionEditToggle?.checked,
+    editToggle?.checked ||
+    markerEditToggle?.checked ||
+    regionEditToggle?.checked,
   );
   legendLabelsSection?.toggleAttribute("hidden", !labelsOn);
   legendMarkersSection?.toggleAttribute("hidden", !markersOn);
@@ -244,7 +250,9 @@ function renderMarkerFilters() {
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = true;
-    input.addEventListener("change", () => markers.setTypeVisible(type.id, input.checked));
+    input.addEventListener("change", () =>
+      markers.setTypeVisible(type.id, input.checked),
+    );
     const icon = document.createElement("img");
     icon.src = type.icon;
     icon.alt = "";
@@ -293,8 +301,14 @@ function fillForm(item) {
   setField(fields.kind, item.kind);
   setField(fields.x, item.x);
   setField(fields.y, item.y);
-  setField(fields.minZoom, typeof item.minZoom === "number" ? item.minZoom : "");
-  setField(fields.maxZoom, typeof item.maxZoom === "number" ? item.maxZoom : "");
+  setField(
+    fields.minZoom,
+    typeof item.minZoom === "number" ? item.minZoom : "",
+  );
+  setField(
+    fields.maxZoom,
+    typeof item.maxZoom === "number" ? item.maxZoom : "",
+  );
   fillCountyOptions(item);
   fillParentOptions(item);
   fillInfo(item);
@@ -424,6 +438,7 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 syncLegend();
+initExplorer({ map, markers, labels, regions });
 
 addBtn?.addEventListener("click", () => {
   if (!labels.isEditing()) {

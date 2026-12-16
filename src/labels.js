@@ -6,24 +6,22 @@ const LEGACY_STORAGE_KEY = "leonidamap.labels.v1";
 const SAVE_ENDPOINT = "/__save-labels";
 
 export const LABEL_KINDS = [
-  { id: "county", label: "Condado" },
-  { id: "region", label: "Região / cidade grande" },
-  { id: "city", label: "Cidade / vila" },
-  { id: "area", label: "Área / parque" },
-  { id: "district", label: "Bairro" },
-  { id: "key", label: "Key / ilha" },
-  { id: "water", label: "Água" },
+  { id: "county", label: "Condados" },
+  { id: "city", label: "Cidades" },
+  { id: "district", label: "Bairros" },
+  { id: "area", label: "Áreas" },
+  { id: "key", label: "Ilhas" },
+  { id: "water", label: "Águas" },
 ];
 
 /** Zoom mínimo padrão por tipo (usado quando o nome não tem `minZoom` próprio). */
 const MIN_ZOOM = {
   county: -1, // sempre presente na visão geral
-  region: 0.75,
-  city: 1.5,
-  area: 1.75,
-  key: 2,
-  water: 2.25,
-  district: 2.75,
+  city: 0.75,
+  area: 1.5,
+  key: 1.75,
+  water: 2,
+  district: 2.25,
 };
 
 /** Um filho nunca aparece antes do pai: zoom do pai + este passo. */
@@ -36,7 +34,6 @@ const PARENT_STEP = 0.25;
  */
 const FADE_OUT_START = {
   county: 0.75, // ~metade da ilha na tela: já está "dentro" do condado
-  region: 3.5,
   city: 3.5,
   area: 3.75,
   district: 5,
@@ -55,12 +52,11 @@ function smoothstep(from, to, value) {
 
 const Z_INDEX = {
   county: 500,
-  region: 400,
-  city: 300,
-  area: 250,
-  district: 200,
-  key: 150,
-  water: 100,
+  city: 400,
+  area: 300,
+  district: 250,
+  key: 200,
+  water: 150,
 };
 
 /** Normaliza quebras (\r\n → \n), apara cada linha e descarta linhas vazias. */
@@ -106,7 +102,8 @@ function normalize(raw, taken) {
   const item = {
     id: uniqueId(raw.id ? String(raw.id) : slugify(name), taken),
     name,
-    kind: raw.kind || "city",
+    // "region" foi unificado com "city"; rascunhos antigos ainda podem trazê-lo.
+    kind: raw.kind === "region" ? "city" : raw.kind || "city",
     parent: raw.parent || null,
     county: raw.county || null,
     x: Number(raw.x),
@@ -227,10 +224,10 @@ export function createLabelManager(map) {
   /** @type {((item: object|null) => void) | null} */
   let onSelect = null;
   /** @type {(() => void) | null} */
-  let onChange = null;
+  const changeListeners = [];
 
   function emitChange() {
-    onChange?.();
+    for (const cb of changeListeners) cb();
   }
 
   function emitSelect() {
@@ -378,10 +375,16 @@ export function createLabelManager(map) {
   /** 0–1: aparece com fade a partir do minZoom e some quando o zoom "entra" nos filhos. */
   function fadeAt(z, item, index, containers) {
     const minZoom = effectiveMinZoom(item, index);
-    const fadeIn = smoothstep(minZoom - FADE_IN_WIDTH / 2, minZoom + FADE_IN_WIDTH / 2, z);
+    const fadeIn = smoothstep(
+      minZoom - FADE_IN_WIDTH / 2,
+      minZoom + FADE_IN_WIDTH / 2,
+      z,
+    );
     const outStart = fadeOutStart(item, containers, minZoom);
     const fadeOut =
-      outStart === null ? 1 : 1 - smoothstep(outStart, outStart + FADE_OUT_WIDTH, z);
+      outStart === null
+        ? 1
+        : 1 - smoothstep(outStart, outStart + FADE_OUT_WIDTH, z);
     return fadeIn * fadeOut;
   }
 
@@ -420,6 +423,19 @@ export function createLabelManager(map) {
       marker.getElement()?.classList.toggle("is-selected", markerId === id);
     }
     emitSelect();
+  }
+
+  function focus(id) {
+    const item = items.find((entry) => entry.id === id);
+    if (!item) return;
+
+    const { min, max } = getZoomRange(item);
+    const lowest = min + 0.75;
+    const highest = max ?? map.getMaxZoom();
+    const zoom = Math.min(Math.max(map.getZoom(), lowest), highest);
+
+    if (editing) select(id);
+    map.flyTo([item.y, item.x], zoom, { duration: 0.8 });
   }
 
   // ── Edição direto no texto (duplo clique / F2) ──────────────────────────
@@ -521,7 +537,14 @@ export function createLabelManager(map) {
     const item = getSelected();
     if (!item) return null;
     // fontScale é ignorado: o tamanho é padrão por hierarquia (CSS).
-    const { parent, county, minZoom, maxZoom, fontScale: _ignored, ...rest } = patch;
+    const {
+      parent,
+      county,
+      minZoom,
+      maxZoom,
+      fontScale: _ignored,
+      ...rest
+    } = patch;
     Object.assign(item, rest);
     if ("x" in rest) item.x = +Number(rest.x).toFixed(1);
     if ("y" in rest) item.y = +Number(rest.y).toFixed(1);
@@ -535,10 +558,14 @@ export function createLabelManager(map) {
       if (next !== item.parent) {
         delete item.inferred;
         // Quem tem pai herda o condado do pai (o condado segue a hierarquia).
-        const parentItem = next ? items.find((entry) => entry.id === next) : null;
+        const parentItem = next
+          ? items.find((entry) => entry.id === next)
+          : null;
         if (parentItem) {
           item.county =
-            parentItem.kind === "county" ? parentItem.id : parentItem.county || item.county;
+            parentItem.kind === "county"
+              ? parentItem.id
+              : parentItem.county || item.county;
         }
       }
       item.parent = next;
@@ -577,7 +604,10 @@ export function createLabelManager(map) {
     const middle = name.length / 2;
     let best = -1;
     for (let i = 0; i < name.length; i++) {
-      if (name[i] === " " && (best < 0 || Math.abs(i - middle) < Math.abs(best - middle))) {
+      if (
+        name[i] === " " &&
+        (best < 0 || Math.abs(i - middle) < Math.abs(best - middle))
+      ) {
         best = i;
       }
     }
@@ -596,7 +626,9 @@ export function createLabelManager(map) {
     y,
   } = {}) {
     const taken = new Set(items.map((entry) => entry.id));
-    const parentItem = parent ? items.find((entry) => entry.id === parent) : null;
+    const parentItem = parent
+      ? items.find((entry) => entry.id === parent)
+      : null;
     const item = {
       id: uniqueId(slugify(name), taken),
       name,
@@ -698,13 +730,19 @@ export function createLabelManager(map) {
   async function saveToProject({ force = false } = {}) {
     let response;
     try {
-      response = await fetch(force ? `${SAVE_ENDPOINT}?force=1` : SAVE_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(toJSON()),
-      });
+      response = await fetch(
+        force ? `${SAVE_ENDPOINT}?force=1` : SAVE_ENDPOINT,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(toJSON()),
+        },
+      );
     } catch {
-      return { ok: false, message: "Servidor de desenvolvimento indisponível." };
+      return {
+        ok: false,
+        message: "Servidor de desenvolvimento indisponível.",
+      };
     }
     if (response.status === 409 && !force) {
       // O servidor achou que isto apagaria a hierarquia: pede confirmação.
@@ -712,7 +750,8 @@ export function createLabelManager(map) {
       const proceed = confirm(
         `${reason}\n\nSalvar mesmo assim? (OK = salvar · Cancelar = manter o arquivo como está; use "Resetar" para recarregar o arquivo no editor)`,
       );
-      if (!proceed) return { ok: false, message: "Salvamento cancelado: arquivo mantido." };
+      if (!proceed)
+        return { ok: false, message: "Salvamento cancelado: arquivo mantido." };
       return saveToProject({ force: true });
     }
     if (!response.ok) {
@@ -728,7 +767,10 @@ export function createLabelManager(map) {
     dirty = false;
     localStorage.removeItem(STORAGE_KEY);
     emitChange();
-    return { ok: true, message: `${items.length} nomes salvos em labels.json.` };
+    return {
+      ok: true,
+      message: `${items.length} nomes salvos em labels.json.`,
+    };
   }
 
   function resetToSeed() {
@@ -754,8 +796,7 @@ export function createLabelManager(map) {
     const { lat: y, lng: x } = e.latlng;
     setPlacing(false);
     const form = document.querySelector("[data-editor-form]");
-    const name =
-      form?.elements?.name?.value?.trim() || "Novo lugar";
+    const name = form?.elements?.name?.value?.trim() || "Novo lugar";
     const kind = form?.elements?.kind?.value || "city";
     const parent = form?.elements?.parent?.value || null;
     const county = form?.elements?.county?.value || null;
@@ -777,7 +818,8 @@ export function createLabelManager(map) {
       const fresh = cloneSeed();
       if (JSON.stringify(serialize(fresh)) === JSON.stringify(toJSON())) return;
       items = fresh;
-      if (selectedId && !items.some((item) => item.id === selectedId)) selectedId = null;
+      if (selectedId && !items.some((item) => item.id === selectedId))
+        selectedId = null;
       rebuildAll();
       emitChange();
       emitSelect();
@@ -793,14 +835,17 @@ export function createLabelManager(map) {
     getEffectiveMinZoom: (item) => effectiveMinZoom(item),
     getZoomRange,
     getParentName: (item) => {
-      const parent = item.parent && items.find((entry) => entry.id === item.parent);
+      const parent =
+        item.parent && items.find((entry) => entry.id === item.parent);
       return parent ? flatName(parent.name) : null;
     },
     getCountyName: (item) => {
-      const county = item.county && items.find((entry) => entry.id === item.county);
+      const county =
+        item.county && items.find((entry) => entry.id === item.county);
       return county ? flatName(county.name) : null;
     },
     select,
+    focus,
     updateSelected,
     toggleLineBreak,
     startInlineEdit,
@@ -821,7 +866,7 @@ export function createLabelManager(map) {
       onSelect = cb;
     },
     onChange(cb) {
-      onChange = cb;
+      changeListeners.push(cb);
     },
   };
 }

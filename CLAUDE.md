@@ -15,8 +15,8 @@ Só edite os arquivos se o usuário pedir explicitamente para você implementar.
 
 ## Painel esquerdo "Explorar"
 
-Painel sobreposto no canto esquerdo do mapa, minimizável, que lista as localizações e leva o mapa até o item clicado. v1: duas abas, **Locais** (nomes agrupados por condado, com busca e filtro por tipo) e **Marcadores**.
+Painel sobreposto no canto esquerdo do mapa, minimizável, que lista as localizações e leva o mapa até o item clicado. v1: duas abas, **Locais** (sanfona com um grupo por tipo de nome, com busca e filtro por condado) e **Marcadores**.
 
 **Regra:** toda região, nome ou marcador adicionado, renomeado ou removido também deve aparecer ou atualizar nesse painel. Ao criar um novo tipo de item, ligue-o ao painel pelo `onChange` do respectivo manager (`labels`, `markers`, `regions`).
 
-Nota técnica: `labels.onChange` (`src/labels.js`) aceita um único callback e precisa virar uma lista de listeners para o painel poder se registrar sem sobrescrever o editor.
+Nota técnica: `labels.onChange` e `markers.onChange` aceitam vários listeners; o editor e o painel se registram de forma independente.

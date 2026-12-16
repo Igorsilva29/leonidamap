@@ -42,7 +42,7 @@
   {
     "id": "vice-city",
     "name": "Vice City",
-    "kind": "region",
+    "kind": "city",
     "parent": "vice-dale-county",
     "county": "vice-dale-county",
     "x": -1026.6,
@@ -52,7 +52,7 @@
   {
     "id": "vice-beach",
     "name": "Vice Beach",
-    "kind": "region",
+    "kind": "city",
     "parent": "vice-dale-county",
     "county": "vice-dale-county",
     "x": 1720,
@@ -62,7 +62,7 @@
   {
     "id": "port-gellhorn",
     "name": "Port\nGellhorn",
-    "kind": "region",
+    "kind": "city",
     "parent": "kelly-county",
     "county": "kelly-county",
     "x": -6451.7,
@@ -72,7 +72,7 @@
   {
     "id": "ambrosia",
     "name": "Ambrosia",
-    "kind": "region",
+    "kind": "city",
     "parent": "leonard-county",
     "county": "leonard-county",
     "x": -2671.8,
@@ -82,7 +82,7 @@
   {
     "id": "grassrivers",
     "name": "Grassrivers",
-    "kind": "region",
+    "kind": "city",
     "parent": "vice-dale-county",
     "county": "vice-dale-county",
     "x": -4271.7,
@@ -92,7 +92,7 @@
   {
     "id": "hamlet",
     "name": "Hamlet",
-    "kind": "region",
+    "kind": "city",
     "parent": "vice-dale-county",
     "county": "vice-dale-county",
     "x": -2691,
@@ -893,7 +893,7 @@
   {
     "id": "tortoise-head-power-plant",
     "name": "South\nVice Dale Country",
-    "kind": "region",
+    "kind": "city",
     "parent": "vice-dale-county",
     "county": "vice-dale-county",
     "x": -2088.8,
@@ -902,7 +902,7 @@
   {
     "id": "novo-lugar-3",
     "name": "North\nMariana Country",
-    "kind": "region",
+    "kind": "city",
     "parent": "mariana-county",
     "county": "mariana-county",
     "x": -4582.3,

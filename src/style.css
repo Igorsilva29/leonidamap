@@ -2,12 +2,11 @@
   /* Tamanho padrão (px) por hierarquia, no zoom de referência (LABEL_REF_ZOOM em config.js).
      --zoom-scale (definido em main.js) multiplica estes valores conforme o zoom. */
   --label-size-county: 26px;
-  --label-size-region: 22px;
-  --label-size-city: 18px;
-  --label-size-area: 16px;
-  --label-size-district: 15px;
-  --label-size-key: 16px;
-  --label-size-water: 15px;
+  --label-size-city: 22px;
+  --label-size-area: 18px;
+  --label-size-district: 16px;
+  --label-size-key: 17px;
+  --label-size-water: 16px;
 
   --bg: #0c141c;
   --panel: rgba(12, 20, 28, 0.88);
@@ -15,7 +14,7 @@
   --muted: #8fa3b5;
   --line: rgba(232, 238, 244, 0.12);
   --accent: #5ec4a8;
-  --ocean: #1a6a7a;
+  --ocean: #2f90b0;
   --font-display: "Segoe UI", "Helvetica Neue", sans-serif;
   --font-body: "Segoe UI", "Helvetica Neue", sans-serif;
 }
@@ -178,9 +177,9 @@ body.is-label-editing .map-label:active .map-label__text {
     -1px -1px 0 #000;
 }
 
-/* Região / cidade grande — CAPS branco */
-.map-label--region .map-label__text {
-  font-size: calc(var(--label-size-region) * var(--zoom-scale, 1));
+/* Cidade — CAPS branco */
+.map-label--city .map-label__text {
+  font-size: calc(var(--label-size-city) * var(--zoom-scale, 1));
   font-weight: 750;
   letter-spacing: 0;
   text-transform: uppercase;
@@ -190,18 +189,6 @@ body.is-label-editing .map-label:active .map-label__text {
     0 2px 6px rgba(0, 0, 0, 0.8),
     1px 0 0 #000,
     -1px 0 0 #000;
-}
-
-/* Cidade / vila — Title Case */
-.map-label--city .map-label__text {
-  font-size: calc(var(--label-size-city) * var(--zoom-scale, 1));
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
-  color: #ffffff;
-  text-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.9),
-    0 0 2px #000;
 }
 
 /* Área natural / parque — CAPS espaçado, mais suave */
@@ -298,8 +285,7 @@ body.is-label-editing .map-label:active .map-label__text {
 }
 
 .swatch--county i { background: #fff; box-shadow: 0 0 0 1px #000; }
-.swatch--region i { background: #f7fbff; box-shadow: 0 0 0 1px #333; }
-.swatch--city i { background: #ddd; }
+.swatch--city i { background: #f7fbff; box-shadow: 0 0 0 1px #333; }
 .swatch--area i { background: #c5d4c0; }
 .swatch--district i { background: #9aa8b5; }
 .swatch--key i { background: #f0d48a; }

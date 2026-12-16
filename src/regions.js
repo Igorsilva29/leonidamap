@@ -17,8 +17,7 @@ const SNAP_PX = 10;
 
 export const REGION_COLORS = {
   county: "#ffd166",
-  region: "#ff6fb5",
-  city: "#6ee7ff",
+  city: "#ff6fb5",
   area: "#9be37a",
   district: "#c9a7ff",
   key: "#f0d48a",
@@ -69,6 +68,7 @@ export function createRegionManager(map, { labels }) {
   /** Camada de visualização (ligada/desligada pelo botão "Regiões"). */
   const layer = L.layerGroup().addTo(map);
   const hoverLayer = L.layerGroup().addTo(layer);
+  const focusLayer = L.layerGroup().addTo(layer);
   const editLayer = L.layerGroup().addTo(map);
 
   const stored = loadStored();
@@ -152,6 +152,33 @@ export function createRegionManager(map, { labels }) {
     }
     tooltip.setLatLng(latlng);
     if (!map.hasLayer(tooltip)) tooltip.addTo(map);
+  }
+
+  // --- Destaque vindo do painel Explorar -----------------------------------
+  function clearFocus() {
+    focusLayer.clearLayers();
+  }
+
+  /** Destaca e enquadra o contorno. Devolve false se não deu (sem contorno ou editando). */
+  function focus(id) {
+    clearFocus();
+    const region = getRegion(id);
+    const label = getLabel(id);
+    if (editing || !region || !label) return false;
+
+    drawOutline(focusLayer, region, REGION_COLORS[label.kind] || "#fff", {
+      fill: 0.22,
+    });
+
+    const bounds = L.latLngBounds(region.polygons.flat().map(toLatLng));
+    const left = window.innerWidth > 640 ? 360 : 40;
+    map.flyToBounds(bounds, {
+      paddingTopLeft: [left, 60],
+      paddingBottomRight: [60, 60],
+      maxZoom: 5,
+      duration: 0.8,
+    });
+    return true;
   }
 
   // --- Edição --------------------------------------------------------------
@@ -450,6 +477,7 @@ export function createRegionManager(map, { labels }) {
     }
     document.body.classList.toggle("is-region-editing", editing);
     clearHover();
+    clearFocus();
     renderEditing();
     emit();
   }
@@ -499,6 +527,7 @@ export function createRegionManager(map, { labels }) {
   });
   map.on("zoomend", () => updateHover());
   layer.on("remove", () => clearHover());
+  map.on("click", clearFocus);
 
   // --- Persistência ----------------------------------------------------------
   /** Descarta o rascunho do navegador e volta ao que está no regions.json. */
@@ -571,6 +600,8 @@ export function createRegionManager(map, { labels }) {
     getSelectedId: () => selectedId,
     getDraftSize: () => (drawing ? drawing.length : null),
     select,
+    focus,
+    clearFocus,
     setEditing,
     isEditing: () => editing,
     startDrawing,

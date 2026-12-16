@@ -45,8 +45,8 @@
       </header>
 
       <main id="map" aria-label="Mapa de Leonida"></main>
-      <aside class="explorer" data-explorer arial-label="Explorar">
-        <header className="explorer-header">
+      <aside class="explorer" data-explorer aria-label="Explorar">
+        <header class="explorer-header">
           <h2>Explorar</h2>
           <button
             type="button"
@@ -63,6 +63,15 @@
             <button
               type="button"
               role="tab"
+              class="is-active"
+              data-explorer-tab="places"
+            >
+              Locais
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
               data-explorer-tab="markers"
             >
               Marcadores
@@ -70,6 +79,12 @@
           </div>
 
           <input type="search" placeholder="Buscar..." data-explorer-search />
+          <div class="explorer-filters" data-explorer-filters>
+            <select
+              data-explorer-county
+              aria-label="Filtrar por condado"
+            ></select>
+          </div>
 
           <div class="explorer-list" data-explorer-list></div>
         </div>
@@ -79,11 +94,10 @@
         <div class="legend-section" data-legend-labels>
           <h2>Tipos de nome</h2>
           <div class="swatch swatch--county"><i></i> Condado</div>
-          <div class="swatch swatch--region"><i></i> Região / cidade grande</div>
-          <div class="swatch swatch--city"><i></i> Cidade / vila</div>
+          <div class="swatch swatch--city"><i></i> Cidade</div>
           <div class="swatch swatch--area"><i></i> Área / parque</div>
           <div class="swatch swatch--district"><i></i> Bairro</div>
-          <div class="swatch swatch--key"><i></i> Key / ilha</div>
+          <div class="swatch swatch--key"><i></i> Ilha</div>
           <div class="swatch swatch--water"><i></i> Água</div>
         </div>
         <div class="legend-section" data-legend-markers>
@@ -92,7 +106,12 @@
         </div>
       </aside>
 
-      <aside class="editor-panel" hidden data-marker-panel aria-label="Editor de marcadores">
+      <aside
+        class="editor-panel"
+        hidden
+        data-marker-panel
+        aria-label="Editor de marcadores"
+      >
         <h2>Marcadores</h2>
         <p class="editor-hint" data-marker-hint></p>
 
@@ -139,7 +158,12 @@
         <p class="editor-status" data-marker-status></p>
       </aside>
 
-      <aside class="editor-panel" hidden data-region-panel aria-label="Editor de regiões">
+      <aside
+        class="editor-panel"
+        hidden
+        data-region-panel
+        aria-label="Editor de regiões"
+      >
         <h2>Regiões</h2>
         <p class="editor-hint">
           Escolha o nome, clique em <strong>Desenhar contorno</strong> e vá
@@ -154,7 +178,9 @@
             Salvar no projeto
           </button>
           <button type="button" data-region-download>Baixar JSON</button>
-          <button type="button" class="danger" data-region-reset>Resetar</button>
+          <button type="button" class="danger" data-region-reset>
+            Resetar
+          </button>
         </div>
         <p class="editor-save-status" data-region-save-status></p>
 
@@ -171,26 +197,46 @@
 
         <div class="editor-actions">
           <button type="button" data-region-draw>Desenhar contorno</button>
-          <button type="button" class="primary" data-region-finish hidden>Concluir</button>
+          <button type="button" class="primary" data-region-finish hidden>
+            Concluir
+          </button>
           <button type="button" data-region-undo hidden>Desfazer ponto</button>
           <button type="button" data-region-cancel hidden>Cancelar</button>
-          <button type="button" class="danger" data-region-delete hidden>Apagar contorno</button>
-          <button type="button" data-region-import>Importar forma (SVG / GeoJSON)</button>
-          <button type="button" class="primary" data-region-place hidden>Confirmar posição</button>
-          <button type="button" data-region-discard hidden>Descartar forma</button>
+          <button type="button" class="danger" data-region-delete hidden>
+            Apagar contorno
+          </button>
+          <button type="button" data-region-import>
+            Importar forma (SVG / GeoJSON)
+          </button>
+          <button type="button" class="primary" data-region-place hidden>
+            Confirmar posição
+          </button>
+          <button type="button" data-region-discard hidden>
+            Descartar forma
+          </button>
         </div>
-        <input type="file" accept=".svg,.geojson,.json" data-region-file hidden />
+        <input
+          type="file"
+          accept=".svg,.geojson,.json"
+          data-region-file
+          hidden
+        />
 
         <p class="editor-status" data-region-status></p>
       </aside>
 
-      <aside class="editor-panel" hidden data-label-panel aria-label="Editor de nomes">
+      <aside
+        class="editor-panel"
+        hidden
+        data-label-panel
+        aria-label="Editor de nomes"
+      >
         <h2>Editor de nomes</h2>
         <p class="editor-hint" data-editor-hint>
           Ative <strong>Editar</strong>, clique num nome para selecionar e
           arraste para reposicionar. <strong>Duplo clique</strong> (ou
-          <kbd>F2</kbd>) edita o texto direto no mapa. Com o nome
-          selecionado, <kbd>Enter</kbd> alterna 1 / 2 linhas.
+          <kbd>F2</kbd>) edita o texto direto no mapa. Com o nome selecionado,
+          <kbd>Enter</kbd> alterna 1 / 2 linhas.
         </p>
 
         <div class="editor-toolbar">
@@ -216,18 +262,19 @@
           </label>
 
           <div class="editor-actions">
-            <button type="button" data-toggle-break>1 / 2 linhas (Enter)</button>
+            <button type="button" data-toggle-break>
+              1 / 2 linhas (Enter)
+            </button>
           </div>
 
           <label>
             Tipo
             <select name="kind">
               <option value="county">Condado</option>
-              <option value="region">Região / cidade grande</option>
-              <option value="city">Cidade / vila</option>
+              <option value="city">Cidade</option>
               <option value="area">Área / parque</option>
               <option value="district">Bairro</option>
-              <option value="key">Key / ilha</option>
+              <option value="key">Ilha</option>
               <option value="water">Água</option>
             </select>
           </label>
@@ -289,9 +336,7 @@
           </div>
         </form>
 
-        <p class="editor-status" data-editor-status>
-          Nenhum nome selecionado.
-        </p>
+        <p class="editor-status" data-editor-status>Nenhum nome selecionado.</p>
       </aside>
     </div>
     <script type="module" src="/src/main.js"></script>

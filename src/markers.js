@@ -42,7 +42,8 @@ function normalize(raw, taken) {
   taken.add(id);
 
   const item = { id, type: type.id, x, y };
-  for (const field of type.fields) item[field.key] = coerceField(field, raw[field.key]);
+  for (const field of type.fields)
+    item[field.key] = coerceField(field, raw[field.key]);
   return item;
 }
 
@@ -183,7 +184,10 @@ export function createMarkerManager(map) {
         select(item.id);
         return;
       }
-      popup.setLatLng(marker.getLatLng()).setContent(popupHtml(item)).openOn(map);
+      popup
+        .setLatLng(marker.getLatLng())
+        .setContent(popupHtml(item))
+        .openOn(map);
     });
 
     marker.on("dragend", () => {
@@ -222,7 +226,11 @@ export function createMarkerManager(map) {
   function applyZoomState(marker, item, zoom = currentZoom) {
     const hidden = isTooFar(item, zoom);
     marker.getElement()?.classList.toggle("is-zoom-hidden", hidden);
-    if (hidden && popup.isOpen() && popup.getLatLng()?.equals(marker.getLatLng())) {
+    if (
+      hidden &&
+      popup.isOpen() &&
+      popup.getLatLng()?.equals(marker.getLatLng())
+    ) {
       popup.close();
     }
   }
@@ -275,10 +283,13 @@ export function createMarkerManager(map) {
     if (!item) return null;
     const type = getMarkerType(item.type);
     for (const field of type.fields) {
-      if (field.key in patch) item[field.key] = coerceField(field, patch[field.key]);
+      if (field.key in patch)
+        item[field.key] = coerceField(field, patch[field.key]);
     }
-    if ("x" in patch && Number.isFinite(Number(patch.x))) item.x = +Number(patch.x).toFixed(1);
-    if ("y" in patch && Number.isFinite(Number(patch.y))) item.y = +Number(patch.y).toFixed(1);
+    if ("x" in patch && Number.isFinite(Number(patch.x)))
+      item.x = +Number(patch.x).toFixed(1);
+    if ("y" in patch && Number.isFinite(Number(patch.y)))
+      item.y = +Number(patch.y).toFixed(1);
     rebuildMarker(item);
     persist();
     emitChange();
@@ -326,6 +337,34 @@ export function createMarkerManager(map) {
 
   function countByType(typeId) {
     return items.filter((item) => item.type === typeId).length;
+  }
+
+  let pendingFocus = null;
+
+  function focus(id) {
+    const target = items.find((item) => item.id === id);
+    if (!target) return;
+
+    map.stop();
+    if (pendingFocus) map.off("moveend", pendingFocus);
+    popup.close();
+
+    pendingFocus = () => {
+      pendingFocus = null;
+      const item = items.find((entry) => entry.id === id);
+      if (!item) return;
+      if (editing) select(id);
+      else
+        popup
+          .setLatLng([item.y, item.x])
+          .setContent(popupHtml(item))
+          .openOn(map);
+    };
+
+    map.once("moveend", pendingFocus);
+    map.flyTo([target.y, target.x], Math.max(map.getZoom(), 4), {
+      duration: 0.8,
+    });
   }
 
   // --- Posicionar no mapa -------------------------------------------------
@@ -414,7 +453,10 @@ export function createMarkerManager(map) {
         body: JSON.stringify(toJSON()),
       });
     } catch {
-      return { ok: false, message: "Servidor de desenvolvimento indisponível." };
+      return {
+        ok: false,
+        message: "Servidor de desenvolvimento indisponível.",
+      };
     }
     if (!response.ok) {
       const text = await response.text().catch(() => "");
@@ -429,7 +471,10 @@ export function createMarkerManager(map) {
     dirty = false;
     localStorage.removeItem(STORAGE_KEY);
     emitChange();
-    return { ok: true, message: `${items.length} marcadores salvos em markers.json.` };
+    return {
+      ok: true,
+      message: `${items.length} marcadores salvos em markers.json.`,
+    };
   }
 
   function resetToSeed() {
@@ -465,6 +510,7 @@ export function createMarkerManager(map) {
     resetToSeed,
     setTypeVisible,
     countByType,
+    focus,
     startPlacing,
     stopPlacing,
     isPlacing: () => placing,
