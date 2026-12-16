@@ -1,8 +1,9 @@
 import { LABEL_KINDS, flatName } from "./labels.js";
 import { readShapeFile } from "./shapeImport.js";
+import { createLabelImageSlot } from "./imageField.js";
 
 /** Painel de contornos: escolhe o nome, desenha a área no mapa e salva no projeto. */
-export function initRegionEditor({ regions }) {
+export function initRegionEditor({ regions, labels }) {
   const $ = (selector) => document.querySelector(selector);
   const panel = $("[data-region-panel]");
   const select = $("[data-region-select]");
@@ -21,6 +22,37 @@ export function initRegionEditor({ regions }) {
   const discardBtn = $("[data-region-discard]");
   const relinkField = $("[data-region-relink-field]");
   const relinkSelect = $("[data-region-relink]");
+
+
+  /** A imagem de algum nome foi alterada por este editor e ainda não foi salva. */
+  let imageChanged = false;
+  /** Já havia rascunho de nomes antes de abrir o editor? */
+  let labelsWereDirty = false;
+
+  const showImage = createLabelImageSlot($("[data-region-image]"), {
+    getItems: labels.getItems,
+    setImage(id, path) {
+      imageChanged = true;
+      labels.setImage(id, path);
+    },
+  });
+
+  const session = {
+    isDirty: () => regions.isDirty() || (imageChanged && labels.isDirty()),
+    async saveToProject() {
+      if (imageChanged && labels.isDirty()) {
+        const result = await labels.saveToProject();
+        if (!result.ok) return result;
+      }
+      return regions.saveToProject();
+    },
+    resetToSeed() {
+      // Se já havia rascunho de nomes, não reseta: apagaria esse trabalho junto.
+      if (imageChanged && !labelsWereDirty) labels.resetToSeed();
+      imageChanged = false;
+      regions.resetToSeed();
+    },
+  };
 
   /** Lista de nomes por tipo; ✓ marca os que já têm contorno. */
   function fillOptions() {
@@ -66,7 +98,7 @@ export function initRegionEditor({ regions }) {
   }
 
   function updateSaveUi(message, isError = false) {
-    const dirty = regions.isDirty();
+    const dirty = session.isDirty();
     saveBtn.classList.toggle("is-dirty", dirty);
     saveStatus.classList.toggle("is-error", isError);
     saveStatus.textContent =
@@ -112,6 +144,7 @@ export function initRegionEditor({ regions }) {
     } else {
       status.textContent = "Sem contorno ainda. Clique em Desenhar contorno.";
     }
+    showImage(id);
     updateSaveUi();
   }
 
@@ -175,7 +208,7 @@ export function initRegionEditor({ regions }) {
         "Voltar ao que está salvo no projeto? Contornos ainda não salvos serão apagados.",
       )
     ) {
-      regions.resetToSeed();
+      session.resetToSeed();
     }
   });
   saveBtn.addEventListener("click", async () => {
@@ -183,14 +216,14 @@ export function initRegionEditor({ regions }) {
     if (
       orphans.length &&
       !confirm(
-        `${orphans.lgenth} contorno(s) sem nome vinculado: ${orphans.join(", ")}.\n\nSalvar mesmo assim?`,
+        `${orphans.length} contorno(s) sem nome vinculado: ${orphans.join(", ")}.\n\nSalvar mesmo assim?`,
       )
     ) {
       return;
     }
     saveBtn.disabled = true;
     updateSaveUi("Salvando...");
-    const result = await regions.saveToProject();
+    const result = await session.saveToProject();
     saveBtn.disabled = false;
     updateSaveUi(result.message, !result.ok);
   });
@@ -218,10 +251,15 @@ export function initRegionEditor({ regions }) {
     true,
   );
 
-  regions.onChange(render);
+    regions.onChange(render);
+  labels.onChange(() => {
+    if (!labels.isDirty()) imageChanged = false;
+    render();
+  });
 
   return {
     open() {
+      if (!imageChanged) labelsWereDirty = labels.isDirty();
       panel.removeAttribute("hidden");
       regions.setEditing(true);
     },
@@ -230,5 +268,6 @@ export function initRegionEditor({ regions }) {
       regions.setEditing(false);
     },
     panel,
+    session,
   };
 }

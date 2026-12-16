@@ -1,4 +1,4 @@
-import { prepareImage, uploadMarkerImage } from "./markerImages.js";
+import { createImageField } from "./imageField.js";
 import { coerceField, defaultsFor, getMarkerType } from "./markerTypes.js";
 
 /**
@@ -84,72 +84,12 @@ export function initMarkerEditor({ markers }) {
    * (public/marker-images/) → guarda só o caminho em um input oculto (name = key).
    */
   function renderImageField(field, value) {
-    const wrap = document.createElement("div");
-    wrap.className = "image-field";
-
-    const title = document.createElement("span");
-    title.className = "image-field__title";
-    title.textContent = field.label;
-
-    const hidden = document.createElement("input");
-    hidden.type = "hidden";
-    hidden.name = field.key;
-    hidden.value = value || "";
-
-    const preview = document.createElement("img");
-    preview.className = "image-field__preview";
-    preview.alt = "";
-
-    const file = document.createElement("input");
-    file.type = "file";
-    file.accept = "image/*";
-
-    const note = document.createElement("span");
-    note.className = "image-field__note";
-
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "danger";
-    remove.textContent = "Remover imagem";
-
-    function refresh(message = "", isError = false) {
-      const has = Boolean(hidden.value);
-      preview.hidden = !has;
-      remove.hidden = !has;
-      if (has) preview.src = hidden.value;
-      note.textContent = message;
-      note.classList.toggle("is-error", isError);
-    }
-
-    function commit() {
-      // Faz o editor tratar como digitação (atualiza o marcador selecionado, se houver).
-      form.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-
-    file.addEventListener("change", async () => {
-      const chosen = file.files?.[0];
-      if (!chosen) return;
-      refresh("Enviando…");
-      try {
-        hidden.value = await uploadMarkerImage(await prepareImage(chosen));
-        refresh("Imagem enviada.");
-        commit();
-      } catch (error) {
-        refresh(error.message || "Falha ao enviar a imagem.", true);
-      } finally {
-        file.value = "";
-      }
-    });
-
-    remove.addEventListener("click", () => {
-      hidden.value = "";
-      refresh("Imagem removida.");
-      commit();
-    });
-
-    wrap.append(title, preview, file, remove, note, hidden);
-    refresh();
-    return wrap;
+    return createImageField({
+      label: field.label,
+      name: field.key,
+      value,
+      onChange: () => form.dispatchEvent(new Event("input", { bubbles: true })),
+    }).el;
   }
 
   function currentType() {

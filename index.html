@@ -46,18 +46,11 @@
 
       <main id="map" aria-label="Mapa de Leonida"></main>
       <aside class="explorer" data-explorer aria-label="Explorar">
+        <div class="explorer-drop">
+          <div class="explorer-panel">
         <header class="explorer-header">
-          <h2>Explorar</h2>
-          <button
-            type="button"
-            data-explorer-toggle
-            aria-expanded="true"
-            aria-label="Minimizar painel"
-          >
-            –
-          </button>
+          <h2>Painel Explorar</h2>
         </header>
-
         <div class="explorer-body" data-explorer-body>
           <div class="explorer-tabs" role="tablist">
             <button
@@ -87,6 +80,28 @@
           </div>
 
           <div class="explorer-list" data-explorer-list></div>
+        </div>
+          </div>
+        <button
+          type="button"
+          class="explorer-toggle"
+          data-explorer-toggle
+          aria-expanded="true"
+          aria-label="Minimizar painel Explorar"
+        >
+          <svg
+            class="explorer-toggle__chevron"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
         </div>
       </aside>
 
@@ -189,6 +204,7 @@
             Área de
             <select data-region-select></select>
           </label>
+          <div data-region-image></div>
           <label data-region-relink-field hidden>
             Vincular contorno a
             <select data-region-relink></select>
@@ -335,6 +351,7 @@
             </button>
           </div>
         </form>
+        <div data-label-image></div>
 
         <p class="editor-status" data-editor-status>Nenhum nome selecionado.</p>
       </aside>

@@ -29,11 +29,10 @@ export function initExplorer({ markers, labels, regions }) {
 
   function setCollapsed(collapsed) {
     root.classList.toggle("is-collapsed", collapsed);
-    toggle.textContent = collapsed ? "+" : "–";
     toggle.setAttribute("aria-expanded", String(!collapsed));
     toggle.setAttribute(
       "aria-label",
-      collapsed ? "Expandir painel" : "Minimizar painel",
+      collapsed ? "Expandir painel Explorar" : "Minimizar painel Explorar",
     );
   }
 
@@ -131,9 +130,8 @@ export function initExplorer({ markers, labels, regions }) {
     const icon = dot(place.kind);
     const button = itemButton(name, icon);
     button.dataset.labelId = place.id;
-    button.title = [name, labels.getCountyName(place)]
-      .filter(Boolean)
-      .join(" · ");
+    button.removeAttribute("title");
+    if (isMarkerImagePath(place.image)) button.dataset.markerImage = place.image;
     return button;
   }
 
@@ -291,22 +289,22 @@ export function initExplorer({ markers, labels, regions }) {
 
   list.addEventListener("pointerover", (event) => {
     if (event.pointerType === "touch") return;
-    const button = event.target.closest(".explorer-item[data-marker-id]")
+    const button = event.target.closest(".explorer-item");
     if (button) showPreview(button);
   });
 
   list.addEventListener("pointerout", (event) => {
-    const button = event.target.closest(".explorer-item[data-marker-id]");
+    const button = event.target.closest(".explorer-item");
     if (button && !button.contains(event.relatedTarget)) hidePreview();
   });
 
   list.addEventListener("focusin", (event) => {
-    const button = event.target.closest(".explorer-item[data-marker-id]");
+    const button = event.target.closest(".explorer-item");
     if (button?.matches(":focus-visible")) showPreview(button);
   });
 
   list.addEventListener("focusout", hidePreview);
-  list.addEventListener("scrll", hidePreview);
+  list.addEventListener("scroll", hidePreview);
   toggle.addEventListener("click", hidePreview);
 
   markers.onChange(render);

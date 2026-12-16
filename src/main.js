@@ -19,6 +19,7 @@ import {
 } from "./config.js";
 import { GtaCRS } from "./crs.js";
 import { initExplorer } from "./explorer.js";
+import { createLabelImageSlot } from "./imageField.js";
 import { cleanName, createLabelManager, flatName } from "./labels.js";
 import { initMarkerEditor } from "./markerEditor.js";
 import { createMarkerManager } from "./markers.js";
@@ -68,7 +69,7 @@ const markerEditor = initMarkerEditor({ markers });
 
 const regions = createRegionManager(map, { labels });
 window.regions = regions;
-const regionEditor = initRegionEditor({ regions });
+const regionEditor = initRegionEditor({ regions, labels });
 
 const [[xMin, yMin], [xMax, yMax]] = LANDMASS_BOUNDS;
 map.fitBounds(
@@ -93,6 +94,10 @@ const deleteBtn = document.querySelector("[data-delete-label]");
 const saveBtn = document.querySelector("[data-save-labels]");
 const saveStatus = document.querySelector("[data-save-status]");
 const zoomInfo = document.querySelector("[data-zoom-info]");
+const showLabelImage = createLabelImageSlot(
+  document.querySelector("[data-label-image]"),
+  labels,
+)
 const breakBtn = document.querySelector("[data-toggle-break]");
 const KIND_LABEL = {
   county: "Condado",
@@ -292,6 +297,7 @@ function fillForm(item) {
     fillCountyOptions(null);
     fillParentOptions(null);
     fillInfo(null);
+    showLabelImage(null);
     editorForm.setAttribute("data-empty", "true");
     if (editorStatus) editorStatus.textContent = "Nenhum nome selecionado.";
     return;
@@ -312,6 +318,7 @@ function fillForm(item) {
   fillCountyOptions(item);
   fillParentOptions(item);
   fillInfo(item);
+  showLabelImage(item.id);
 }
 
 labels.onSelect(fillForm);
@@ -424,7 +431,7 @@ regionEditToggle?.addEventListener("change", () => {
     }
     regionEditor.open();
   } else {
-    confirmLeave("as regiões", regions);
+    confirmLeave("as regiões", regionEditor.session);
     regionEditor.close();
   }
   syncLegend();

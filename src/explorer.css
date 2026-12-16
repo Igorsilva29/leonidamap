@@ -1,17 +1,16 @@
 .explorer {
   position: absolute;
   z-index: 1000;
-  top: 4.5rem;
+  /* Linha 2 do grid do #app (a do mapa): top 0 é a borda de baixo da faixa de menus. */
+  grid-row: 2;
+  grid-column: 1;
+  top: -1px;
   left: 3.75rem;
   width: min(280px, calc(100vw - 4.5rem));
-  max-height: calc(100vh - 9rem);
+  max-height: calc(100% - 4.5rem);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  background: var(--panel);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  pointer-events: none;
 }
 
 .explorer-header {
@@ -29,22 +28,6 @@
   color: var(--muted);
 }
 
-.explorer-header button {
-  width: 1.6rem;
-  height: 1.6rem;
-  padding: 0;
-  line-height: 1;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.explorer-header button:hover {
-  border-color: var(--accent);
-}
-
 .explorer-body {
   display: flex;
   flex-direction: column;
@@ -52,10 +35,6 @@
   padding: 0 0.8rem 0.8rem;
   min-height: 0;
   flex: 1;
-}
-
-.explorer.is-collapsed .explorer-body {
-  display: none;
 }
 
 .explorer-tabs {
@@ -261,4 +240,146 @@
     font-size: 0.75rem;
     text-align: center;
     color: var(--muted);
+}
+
+/* ---------- Abrir / minimizar ---------- */
+
+/* Painel + botão se movem como uma peça só (translateY no .explorer-drop).
+   O .explorer fica parado e corta o que sobe para trás da faixa de menus. */
+.explorer {
+  --explorer-bg: #0c141c;
+  clip-path: inset(0 -2rem -2rem);
+}
+
+.explorer-drop {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  transform: translateY(0);
+  transition: transform 0.35s ease;
+}
+
+/* Sobe a altura toda, menos a do botão (1.8rem). */
+.explorer.is-collapsed .explorer-drop {
+  transform: translateY(calc(-100% + 1.8rem));
+}
+
+/* Hover minimizado: o painel espia 5% para fora, indicando que vai descer. */
+@media (hover: hover) {
+  .explorer.is-collapsed:has(.explorer-toggle:hover) .explorer-drop {
+    transform: translateY(calc(-95% + 1.8rem));
+  }
+
+  .explorer.is-collapsed:has(.explorer-toggle:hover) .explorer-panel {
+    visibility: visible;
+    transition: visibility 0s;
+  }
+}
+
+.explorer-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  visibility: visible;
+  transition: visibility 0s;
+  /* Opaco e sem blur: com transparência + backdrop-filter aparece uma emenda
+     entre o painel e o botão. */
+  background: var(--explorer-bg);
+  position: relative;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-bottom-color: transparent;
+  border-radius: 0 0 0 12px;
+}
+
+/* Borda de baixo, cortada no trecho onde o botão (2.6rem) encosta, para não
+   aparecer uma linha entre o painel e o botão. */
+.explorer-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: inherit;
+  clip-path: inset(0 2.6rem 0 0);
+  pointer-events: none;
+}
+
+/* Escondido só depois de terminar de subir (tira também do Tab). */
+.explorer.is-collapsed .explorer-panel {
+  visibility: hidden;
+  transition: visibility 0s linear 0.35s;
+}
+
+/* Aba anexada embaixo do painel, à direita. */
+.explorer-toggle {
+  position: relative;
+  align-self: flex-end;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6rem;
+  height: 1.8rem;
+  /* Sobrepõe 1px ao painel para não sobrar fresta. */
+  margin-top: -1px;
+  padding: 0 0.55rem;
+  color: var(--ink);
+  background: #1e2d3c;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+/* Área de hover estendida para cima: sem isso, quando o botão desce no hover
+   ele sai de baixo do cursor e a animação fica tremendo. */
+.explorer.is-collapsed .explorer-toggle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 100%;
+  height: calc(1.8rem + 3rem);
+  translate: -50% 0;
+}
+
+.explorer-toggle:hover {
+  color: var(--accent);
+  background: var(--explorer-bg);
+}
+
+.explorer-toggle__chevron {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex-shrink: 0;
+  rotate: 180deg;
+  transition: rotate 0.35s ease;
+}
+
+.explorer.is-collapsed .explorer-toggle__chevron {
+  rotate: 0deg;
+}
+
+.explorer-toggle:hover .explorer-toggle__chevron path {
+  animation: explorer-nudge 0.9s ease-in-out infinite;
+}
+
+@keyframes explorer-nudge {
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explorer,
+  .explorer *,
+  .explorer.is-collapsed,
+  .explorer.is-collapsed * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

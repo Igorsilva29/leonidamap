@@ -1,5 +1,6 @@
 import L from "leaflet";
 import seedLabels from "./data/labels.json";
+import { isMarkerImagePath } from "./markerImages";
 
 const STORAGE_KEY = "leonidamap.labels.v2";
 const LEGACY_STORAGE_KEY = "leonidamap.labels.v1";
@@ -118,6 +119,7 @@ function normalize(raw, taken) {
   if (raw.n != null) item.n = raw.n;
   if (raw.source) item.source = raw.source;
   if (raw.inferred) item.inferred = true;
+  if (isMarkerImagePath(raw.image)) item.image = raw.image;
   return item;
 }
 
@@ -617,6 +619,15 @@ export function createLabelManager(map) {
     });
   }
 
+  function setImage(id, path) {
+    const item = items.find((entry) => entry.id === id);
+    if (!item) return;
+    if (path) item.image = path;
+    else delete item.image;
+    persist();
+    emitChange();
+  }
+
   function addLabel({
     name = "Novo lugar",
     kind = "city",
@@ -711,6 +722,7 @@ export function createLabelManager(map) {
       n: item.n,
       source: item.source,
       inferred: item.inferred ? true : undefined,
+      image: item.image || undefined,
     }));
   }
 
@@ -847,6 +859,7 @@ export function createLabelManager(map) {
     select,
     focus,
     updateSelected,
+    setImage,
     toggleLineBreak,
     startInlineEdit,
     finishInlineEdit,

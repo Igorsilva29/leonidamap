@@ -113,10 +113,15 @@ export function createRegionManager(map, { labels }) {
     return found;
   }
 
-  function drawOutline(group, region, color, { fill = 0.16, weight = 3 } = {}) {
+  function drawOutline(group, region, color, { fill = 0.18, weight = 4 } = {}) {
     for (const ring of region.polygons) {
       const latlngs = ring.map(toLatLng);
-      const base = { pane: PANE, interactive: false };
+      const base = {
+        pane: PANE,
+        interactive: false,
+        lineCap: "round",
+        dashArray: "1 10",
+      };
       // Traço escuro por baixo: o contorno fica legível sobre qualquer cor do mapa.
       L.polygon(latlngs, { ...base, color: "#000", opacity: 0.55, weight: weight + 3, fill: false }).addTo(group);
       L.polygon(latlngs, {
