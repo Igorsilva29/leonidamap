@@ -36,7 +36,7 @@
     "insurance": true,
     "tracker": true,
     "storage": "",
-    "image": ""
+    "image": "/marker-images/mxq4guhrsoh5u.webp"
   },
   {
     "id": "car-mx0bhfb5nxby",
@@ -114,6 +114,6 @@
     "insurance": false,
     "tracker": false,
     "storage": "",
-    "image": ""
+    "image": "/marker-images/mxq4jcmegl8vh.webp"
   }
 ]

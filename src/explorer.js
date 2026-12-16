@@ -1,5 +1,6 @@
 import { LABEL_KINDS, flatName } from "./labels.js";
 import { REGION_COLORS } from "./regions.js";
+import { isMarkerImagePath } from "./markerImages.js";
 
 function normalizeText(text) {
   return text
@@ -63,6 +64,49 @@ export function initExplorer({ markers, labels, regions }) {
     return el;
   }
 
+  const preview = document.createElement("div");
+  preview.className = "explorer-preview";
+  preview.hidden = true;
+
+  const previewImage = document.createElement("img");
+  previewImage.alt = "";
+
+  const previewEmpty = document.createElement("p");
+  previewEmpty.textContent = "Imagem não enviada";
+
+  preview.append(previewImage, previewEmpty);
+  document.body.append(preview);
+
+  function setPreviewEmpty(empty) {
+    previewImage.hidden = empty;
+    previewEmpty.hidden = !empty;
+  }
+
+  previewImage.addEventListener("error", () => setPreviewEmpty(true));
+
+  function showPreview(button) {
+    const path = button.dataset.markerImage;
+    if (path) previewImage.src = path;
+    else previewImage.removeAttribute("src");
+    setPreviewEmpty(!path);
+
+    preview.hidden = false;
+
+    const panel = root.getBoundingClientRect();
+    const item = button.getBoundingClientRect();
+    const gap = 8;
+    const maxLeft = window.innerWidth - preview.offsetWidth - gap;
+    const maxTop = window.innerHeight - preview.offsetHeight - gap;
+    const top = item.top + item.height / 2 - preview.offsetHeight / 2;
+
+    preview.style.left = `${Math.min(panel.right + gap, maxLeft)}px`;
+    preview.style.top = `${Math.max(gap, Math.min(top, maxTop))}px`
+  }
+
+  function hidePreview() {
+    preview.hidden = true;
+  }
+
   function markerButton(item) {
     const type = markers.types.find((entry) => entry.id === item.type);
     const icon = document.createElement("img");
@@ -70,10 +114,17 @@ export function initExplorer({ markers, labels, regions }) {
     icon.alt = "";
 
     const button = itemButton(item.name || type.label, icon);
+    button.removeAttribute("title");
     button.dataset.markerId = item.id;
     button.dataset.markerType = item.type;
+
+    const imageField = type.fields.find((field) => field.input === "image");
+    const imagePath = imageField ? item[imageField.key] : "";
+    if (isMarkerImagePath(imagePath)) button.dataset.markerImage = imagePath;
+    
     return button;
   }
+
 
   function placeButton(place) {
     const name = flatName(place.name);
@@ -164,6 +215,7 @@ export function initExplorer({ markers, labels, regions }) {
   }
 
   function render() {
+    hidePreview();
     if (activeTab === "markers") renderMarkers();
     else renderPlaces();
   }
@@ -236,6 +288,26 @@ export function initExplorer({ markers, labels, regions }) {
     if (labelId) goToLabel(labelId);
     else if (markerId) goToMarker(markerId, markerType);
   });
+
+  list.addEventListener("pointerover", (event) => {
+    if (event.pointerType === "touch") return;
+    const button = event.target.closest(".explorer-item[data-marker-id]")
+    if (button) showPreview(button);
+  });
+
+  list.addEventListener("pointerout", (event) => {
+    const button = event.target.closest(".explorer-item[data-marker-id]");
+    if (button && !button.contains(event.relatedTarget)) hidePreview();
+  });
+
+  list.addEventListener("focusin", (event) => {
+    const button = event.target.closest(".explorer-item[data-marker-id]");
+    if (button?.matches(":focus-visible")) showPreview(button);
+  });
+
+  list.addEventListener("focusout", hidePreview);
+  list.addEventListener("scrll", hidePreview);
+  toggle.addEventListener("click", hidePreview);
 
   markers.onChange(render);
   labels.onChange(render);
