@@ -1,11 +1,12 @@
 import { createImageField } from "./imageField.js";
+import { LABEL_KINDS, flatName } from "./labels.js";
 import { coerceField, defaultsFor, getMarkerType } from "./markerTypes.js";
 
 /**
  * Painel de marcadores: escolhe o tipo, pede os campos do tipo e a localização
  * (clique no mapa), cria / edita / apaga e salva no projeto.
  */
-export function initMarkerEditor({ markers }) {
+export function initMarkerEditor({ markers, labels, regions }) {
   const $ = (selector) => document.querySelector(selector);
   const panel = $("[data-marker-panel]");
   if (!panel) return { open() {}, close() {}, isOpen: () => false };
@@ -77,6 +78,42 @@ export function initMarkerEditor({ markers }) {
       label.append(control);
       fieldsBox.append(label);
     }
+    fieldsBox.append(renderPlaceField(values.place));
+  }
+
+  /** "Local": automático (pelos contornos) ou um nome escolhido à mão. */
+  function renderPlaceField(value) {
+    const label = document.createElement("label");
+    label.append("Local");
+
+    const control = document.createElement("select");
+    control.name = "place";
+    control.add(new Option("Automático", ""));
+    const items = labels
+      .getItems()
+      .sort((a, b) => flatName(a.name).localeCompare(flatName(b.name)));
+    for (const kind of LABEL_KINDS) {
+      const inside = items.filter((item) => item.kind === kind.id);
+      if (!inside.length) continue;
+      const group = document.createElement("optgroup");
+      group.label = kind.label;
+      group.append(...inside.map((item) => new Option(flatName(item.name), item.id)));
+      control.append(group);
+    }
+    control.value = value || "";
+    if (control.selectedIndex < 0) control.value = "";
+
+    label.append(control);
+    return label;
+  }
+
+  /** Mostra na opção "Automático" o local detectado para o X/Y atual. */
+  function refreshAutoPlace() {
+    const option = form.elements.place?.options[0];
+    if (!option) return;
+    const { x, y, valid } = readPosition();
+    const text = valid ? markers.getPlace({ x, y }).text : "";
+    option.text = `Automático (${text || "fora das regiões"})`;
   }
 
   /**
@@ -101,6 +138,7 @@ export function initMarkerEditor({ markers }) {
     for (const field of type.fields) {
       values[field.key] = coerceField(field, form.elements[field.key]?.value);
     }
+    values.place = form.elements.place?.value || "";
     return values;
   }
 
@@ -113,6 +151,7 @@ export function initMarkerEditor({ markers }) {
   function writePosition(x, y) {
     form.elements.x.value = Number.isFinite(x) ? x : "";
     form.elements.y.value = Number.isFinite(y) ? y : "";
+    refreshAutoPlace();
   }
 
   function showButtons() {
@@ -205,12 +244,17 @@ export function initMarkerEditor({ markers }) {
     updateSaveUi();
     // Arrastar o pin no mapa atualiza X e Y no formulário.
     const item = markers.getSelected();
-    if (item && mode === "edit" && !form.contains(document.activeElement)) {
+    // Só não sobrescreve enquanto X ou Y está sendo digitado (o select "Local" pode estar em foco).
+    const typing = [form.elements.x, form.elements.y].includes(document.activeElement);
+    if (item && mode === "edit" && !typing) {
       writePosition(item.x, item.y);
     }
   });
 
+  regions.onChange(refreshAutoPlace);
+
   form.addEventListener("input", () => {
+    refreshAutoPlace();
     if (mode === "new") {
       const pos = readPosition();
       if (pos.valid) markers.setDraft(currentType().id, pos, moveDraft);

@@ -138,6 +138,18 @@
   text-overflow: ellipsis;
 }
 
+.explorer-item .explorer-item-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.explorer-item-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
 .explorer-group summary {
   display: flex;
   align-items: center;

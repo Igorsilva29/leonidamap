@@ -114,6 +114,16 @@ export function initExplorer({ markers, labels, regions }) {
 
     const button = itemButton(item.name || type.label, icon);
     button.removeAttribute("title");
+    const place = markers.getPlace(item).text;
+    if (place) {
+      const text = document.createElement("span");
+      text.className = "explorer-item-text";
+      const name = button.querySelector("span");
+      const sub = document.createElement("small");
+      sub.textContent = place;
+      name.replaceWith(text);
+      text.append(name, sub);
+    }
     button.dataset.markerId = item.id;
     button.dataset.markerType = item.type;
 
@@ -200,7 +210,7 @@ export function initExplorer({ markers, labels, regions }) {
   function renderMarkers() {
     const items = markers
       .getItems()
-      .filter((item) => matches(item.name || ""))
+      .filter((item) => matches(`${item.name || ""} ${markers.getPlace(item).text}`))
       .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
     if (!items.length) {
@@ -309,5 +319,6 @@ export function initExplorer({ markers, labels, regions }) {
 
   markers.onChange(render);
   labels.onChange(render);
+  regions.onChange(render);
   setTab(activeTab);
 }

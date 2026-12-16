@@ -113,6 +113,13 @@ export function createRegionManager(map, { labels }) {
     return found;
   }
 
+  /** Nomes cujos contornos contêm o ponto, do menor para o maior. */
+  function labelsAt(x, y) {
+    return candidatesAt([x, y])
+      .sort((a, b) => a.area - b.area)
+      .map((candidate) => candidate.label);
+  }
+
   function drawOutline(group, region, color, { fill = 0.18, weight = 4 } = {}) {
     for (const ring of region.polygons) {
       const latlngs = ring.map(toLatLng);
@@ -602,6 +609,7 @@ export function createRegionManager(map, { labels }) {
     getLabels: () => labels.getItems(),
     getLabel,
     getRegion,
+    labelsAt,
     getSelectedId: () => selectedId,
     getDraftSize: () => (drawing ? drawing.length : null),
     select,

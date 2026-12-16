@@ -44,6 +44,8 @@ function normalize(raw, taken) {
   const item = { id, type: type.id, x, y };
   for (const field of type.fields)
     item[field.key] = coerceField(field, raw[field.key]);
+  // Local escolhido à mão (id de um nome). Sem o campo, o local é automático.
+  if (typeof raw.place === "string" && raw.place) item.place = raw.place;
   return item;
 }
 
@@ -75,7 +77,7 @@ function markerIcon(item, { selected = false } = {}) {
   });
 }
 
-function popupHtml(item) {
+function popupHtml(item, place) {
   const type = getMarkerType(item.type);
   const title = item.name || type.label;
   const imageField = type.fields.find((field) => field.input === "image");
@@ -91,7 +93,8 @@ function popupHtml(item) {
       return `<dt>${escapeHtml(field.label)}</dt><dd>${text ? escapeHtml(text) : "—"}</dd>`;
     });
   rows.push(
-    `<dt>Localização</dt><dd>${Math.round(item.x)}, ${Math.round(item.y)}</dd>`,
+    `<dt>Local</dt><dd>${place?.text ? escapeHtml(place.text) : "—"}</dd>`,
+    `<dt>Coordenadas</dt><dd>${Math.round(item.x)}, ${Math.round(item.y)}</dd>`,
   );
   return (
     `<div class="marker-popup">` +
@@ -126,6 +129,8 @@ export function createMarkerManager(map) {
   let editing = false;
   let selectedId = null;
   let currentZoom = map.getZoom();
+  /** @type {(item: object) => {text: string}} */
+  let resolvePlace = () => ({ text: "" });
 
   let placing = false;
   /** @type {((pos: {x:number,y:number}) => void) | null} */
@@ -186,7 +191,7 @@ export function createMarkerManager(map) {
       }
       popup
         .setLatLng(marker.getLatLng())
-        .setContent(popupHtml(item))
+        .setContent(popupHtml(item, resolvePlace(item)))
         .openOn(map);
     });
 
@@ -286,6 +291,10 @@ export function createMarkerManager(map) {
       if (field.key in patch)
         item[field.key] = coerceField(field, patch[field.key]);
     }
+    if ("place" in patch) {
+      if (patch.place) item.place = String(patch.place);
+      else delete item.place;
+    }
     if ("x" in patch && Number.isFinite(Number(patch.x)))
       item.x = +Number(patch.x).toFixed(1);
     if ("y" in patch && Number.isFinite(Number(patch.y)))
@@ -357,7 +366,7 @@ export function createMarkerManager(map) {
       else
         popup
           .setLatLng([item.y, item.x])
-          .setContent(popupHtml(item))
+          .setContent(popupHtml(item, resolvePlace(item)))
           .openOn(map);
     };
 
@@ -511,6 +520,10 @@ export function createMarkerManager(map) {
     setTypeVisible,
     countByType,
     focus,
+    setPlaceResolver(fn) {
+      resolvePlace = fn;
+    },
+    getPlace: (item) => resolvePlace(item),
     startPlacing,
     stopPlacing,
     isPlacing: () => placing,

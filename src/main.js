@@ -23,6 +23,7 @@ import { createLabelImageSlot } from "./imageField.js";
 import { cleanName, createLabelManager, flatName } from "./labels.js";
 import { initMarkerEditor } from "./markerEditor.js";
 import { createMarkerManager } from "./markers.js";
+import { createPlaceResolver } from "./markerPlace.js";
 import { initRegionEditor } from "./regionEditor.js";
 import { createRegionManager } from "./regions.js";
 import { createGtaTileLayer } from "./tiles.js";
@@ -65,10 +66,11 @@ window.labels = labels;
 
 const markers = createMarkerManager(map);
 window.markers = markers;
-const markerEditor = initMarkerEditor({ markers });
 
 const regions = createRegionManager(map, { labels });
 window.regions = regions;
+markers.setPlaceResolver(createPlaceResolver({ labels, regions }));
+const markerEditor = initMarkerEditor({ markers, labels, regions });
 const regionEditor = initRegionEditor({ regions, labels });
 
 const [[xMin, yMin], [xMax, yMax]] = LANDMASS_BOUNDS;
