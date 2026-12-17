@@ -333,11 +333,11 @@
   },
   {
     "id": "gellhorn-raceway",
-    "name": "Gellhorn Raceway",
+    "name": "Gellhorn",
     "kind": "city",
     "county": "kelly-county",
-    "x": -6462.1,
-    "y": 1983,
+    "x": -6424,
+    "y": 2032,
     "n": 66,
     "inferred": true
   },
@@ -901,11 +901,19 @@
   },
   {
     "id": "novo-lugar-3",
-    "name": "North\nMariana Country",
+    "name": "North\nMariana County",
     "kind": "city",
     "parent": "mariana-county",
     "county": "mariana-county",
-    "x": -4582.3,
-    "y": -978.4
+    "x": -4696.9,
+    "y": -925.9
+  },
+  {
+    "id": "novo-lugar-4",
+    "name": "South\nKelly County",
+    "kind": "city",
+    "county": "kelly-county",
+    "x": -5647.3,
+    "y": 889.8
   }
 ]
