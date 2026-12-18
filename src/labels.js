@@ -75,6 +75,15 @@ export function flatName(name) {
   return String(name).replace(/\s*\n\s*/g, " ");
 }
 
+export function listName(name) {
+  return flatName(name)
+    .toLocaleLowerCase("pt-BR")
+    .replace(
+      /(^|[\s\-(])(\p{L})/gu,
+      (_, sep, letter) => sep + letter.toLocaleUpperCase("pt-BR"),
+    );
+}
+
 /** Última versão do labels.json (atualizada via HMR depois de "Salvar no projeto"). */
 let seed = seedLabels;
 
@@ -276,7 +285,7 @@ export function createLabelManager(map) {
   function getCountyOptions() {
     return items
       .filter((item) => item.kind === "county")
-      .map(({ id, name }) => ({ id, name: flatName(name) }))
+      .map(({ id, name }) => ({ id, name: listName(name) }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
@@ -288,7 +297,7 @@ export function createLabelManager(map) {
       .filter((item) => !blocked.has(item.id))
       .map(({ id: value, name, kind }) => ({
         id: value,
-        name: flatName(name),
+        name: listName(name),
         kind,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));

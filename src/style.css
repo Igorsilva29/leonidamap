@@ -836,6 +836,20 @@ body.is-region-editing .map-marker__icon {
   transform: none;
 }
 
+#map .zoom-badge {
+  clear: both;
+  width: fit-content;
+  min-width: 2.4rem;
+  padding: 0.2rem 0.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--ink);
+  background: #0c141c;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #map .leaflet-control-zoom.leaflet-bar a {
     transition: none;

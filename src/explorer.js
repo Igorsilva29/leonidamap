@@ -1,12 +1,9 @@
-import { LABEL_KINDS, flatName } from "./labels.js";
+import { LABEL_KINDS, flatName, listName } from "./labels.js";
 import { REGION_COLORS } from "./regions.js";
 import { isMarkerImagePath } from "./markerImages.js";
 
 function normalizeText(text) {
-  return text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
 export function initExplorer({ markers, labels, regions }) {
@@ -99,7 +96,7 @@ export function initExplorer({ markers, labels, regions }) {
     const top = item.top + item.height / 2 - preview.offsetHeight / 2;
 
     preview.style.left = `${Math.min(panel.right + gap, maxLeft)}px`;
-    preview.style.top = `${Math.max(gap, Math.min(top, maxTop))}px`
+    preview.style.top = `${Math.max(gap, Math.min(top, maxTop))}px`;
   }
 
   function hidePreview() {
@@ -130,18 +127,18 @@ export function initExplorer({ markers, labels, regions }) {
     const imageField = type.fields.find((field) => field.input === "image");
     const imagePath = imageField ? item[imageField.key] : "";
     if (isMarkerImagePath(imagePath)) button.dataset.markerImage = imagePath;
-    
+
     return button;
   }
 
-
   function placeButton(place) {
-    const name = flatName(place.name);
+    const name = listName(place.name);
     const icon = dot(place.kind);
     const button = itemButton(name, icon);
     button.dataset.labelId = place.id;
     button.removeAttribute("title");
-    if (isMarkerImagePath(place.image)) button.dataset.markerImage = place.image;
+    if (isMarkerImagePath(place.image))
+      button.dataset.markerImage = place.image;
     return button;
   }
 
@@ -200,7 +197,9 @@ export function initExplorer({ markers, labels, regions }) {
 
     if (!groups.length) {
       list.replaceChildren(
-        emptyMessage(query || countyId ? "Nada encontrado." : "Nenhum local ainda."),
+        emptyMessage(
+          query || countyId ? "Nada encontrado." : "Nenhum local ainda.",
+        ),
       );
       return;
     }
@@ -210,7 +209,9 @@ export function initExplorer({ markers, labels, regions }) {
   function renderMarkers() {
     const items = markers
       .getItems()
-      .filter((item) => matches(`${item.name || ""} ${markers.getPlace(item).text}`))
+      .filter((item) =>
+        matches(`${item.name || ""} ${markers.getPlace(item).text}`),
+      )
       .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
     if (!items.length) {

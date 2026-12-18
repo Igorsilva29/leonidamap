@@ -61,6 +61,20 @@ map.on("zoom", () => applyLabelScale());
 map.on("zoomend", () => applyLabelScale());
 applyLabelScale();
 
+// Zoom atual, abaixo dos botões + / −.
+// Controle separado: não fica dentro do container dos botões, que continuam intactos.
+const zoomBadge = document.createElement("div");
+zoomBadge.className = "zoom-badge";
+const ZoomBadgeControl = L.Control.extend({
+  onAdd: () => zoomBadge,
+});
+new ZoomBadgeControl({ position: map.zoomControl.getPosition() }).addTo(map);
+function updateZoomBadge() {
+  zoomBadge.textContent = Number(map.getZoom().toFixed(2));
+}
+map.on("zoom", updateZoomBadge);
+updateZoomBadge();
+
 const labels = createLabelManager(map);
 window.labels = labels;
 

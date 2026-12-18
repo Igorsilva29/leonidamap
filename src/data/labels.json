@@ -67,7 +67,8 @@
     "county": "kelly-county",
     "x": -6451.7,
     "y": 3790.3,
-    "n": 243
+    "n": 243,
+    "image": "/marker-images/mxsdjlgkacnfc.webp"
   },
   {
     "id": "ambrosia",
@@ -87,7 +88,8 @@
     "county": "vice-dale-county",
     "x": -4271.7,
     "y": -2541.8,
-    "n": 3
+    "n": 3,
+    "image": "/marker-images/mxsf49a5ak80k.webp"
   },
   {
     "id": "hamlet",
@@ -182,7 +184,8 @@
     "county": "mariana-county",
     "x": -2513.2,
     "y": -5922.5,
-    "n": 252
+    "n": 252,
+    "image": "/marker-images/mxsf5uh622ms3.webp"
   },
   {
     "id": "watson-bay",
@@ -268,8 +271,8 @@
   {
     "id": "southwind",
     "name": "Southwind",
-    "kind": "city",
-    "parent": "mariana-county",
+    "kind": "area",
+    "parent": "corsair-key-2",
     "county": "mariana-county",
     "x": -6388.5,
     "y": -6462.8,
@@ -279,9 +282,10 @@
     "id": "mile-zero-air-station",
     "name": "Mile Zero\nAir Station",
     "kind": "area",
+    "parent": "corsair-key-2",
     "county": "mariana-county",
-    "x": -7080.3,
-    "y": -6690.1,
+    "x": -7100.5,
+    "y": -6811.2,
     "n": 1
   },
   {
@@ -306,7 +310,8 @@
   {
     "id": "wild-hog-point",
     "name": "WILD HOG\nPOINT",
-    "kind": "city",
+    "kind": "district",
+    "parent": "port-gellhorn",
     "county": "kelly-county",
     "x": -7457.8,
     "y": 3095.8,
@@ -361,7 +366,7 @@
   },
   {
     "id": "maroon-key",
-    "name": "Maroon Key",
+    "name": "Maroon\nKey",
     "kind": "key",
     "county": "mariana-county",
     "x": -4376.6,
@@ -379,7 +384,7 @@
   },
   {
     "id": "shoeless-keys",
-    "name": "Shoeless Keys",
+    "name": "Shoeless\nKeys",
     "kind": "key",
     "parent": "mariana-county",
     "county": "mariana-county",
@@ -389,7 +394,7 @@
   },
   {
     "id": "corsair-key",
-    "name": "Corsair Key",
+    "name": "Corsair\nKey",
     "kind": "key",
     "parent": "mariana-county",
     "county": "mariana-county",
@@ -915,5 +920,14 @@
     "county": "kelly-county",
     "x": -5647.3,
     "y": 889.8
+  },
+  {
+    "id": "corsair-key-2",
+    "name": "Goose Key",
+    "kind": "key",
+    "parent": "mariana-county",
+    "county": "mariana-county",
+    "x": -6992.9,
+    "y": -6548.9
   }
 ]

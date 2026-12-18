@@ -38,8 +38,8 @@ export const MARKER_TYPES = [
         placeholder: "Ex.: Cheetah Classic",
       },
       {
-        key: "carType",
-        label: "Tipo",
+        key: "category",
+        label: "Categoria",
         input: "select",
         options: [
           NOT_INFORMED,
@@ -54,6 +54,7 @@ export const MARKER_TYPES = [
           { value: "other", label: "Outro" },
         ],
       },
+
       {
         key: "access",
         label: "Acesso",

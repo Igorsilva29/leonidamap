@@ -120,27 +120,45 @@ export function createRegionManager(map, { labels }) {
       .map((candidate) => candidate.label);
   }
 
-  function drawOutline(group, region, color, { fill = 0.18, weight = 4 } = {}) {
+  // Contorno tracejado, sem preenchimento, numa cor única (teste).
+  const OUTLINE_COLOR = "#fff";
+
+  // Espessura e traço são os de OUTLINE_REF_ZOOM e crescem/encolhem junto com o mapa,
+  // então o contorno tem sempre a mesma aparência que no zoom 2.75.
+  const OUTLINE_REF_ZOOM = 2.75;
+  const OUTLINE_DASH = [10, 7];
+
+  function outlineStyle(baseWeight, zoom = map.getZoom()) {
+    const k = 2 ** (zoom - OUTLINE_REF_ZOOM);
+    return {
+      weight: baseWeight * k,
+      dashArray: OUTLINE_DASH.map((n) => n * k).join(" "),
+    };
+  }
+
+  function drawOutline(group, region, kind, { weight = 3 } = {}) {
     for (const ring of region.polygons) {
-      const latlngs = ring.map(toLatLng);
-      const base = {
+      const poly = L.polygon(ring.map(toLatLng), {
         pane: PANE,
         interactive: false,
-        lineCap: "round",
-        dashArray: "1 10",
-      };
-      // Traço escuro por baixo: o contorno fica legível sobre qualquer cor do mapa.
-      L.polygon(latlngs, { ...base, color: "#000", opacity: 0.55, weight: weight + 3, fill: false }).addTo(group);
-      L.polygon(latlngs, {
-        ...base,
-        color,
-        weight,
-        fillColor: color,
-        fillOpacity: fill,
+        lineCap: "butt",
+        fill: false,
+        color: REGION_COLORS[kind] || OUTLINE_COLOR,
         className: "region-shape",
+        ...outlineStyle(weight),
       }).addTo(group);
+      poly._baseWeight = weight;
     }
   }
+
+  function rescaleOutlines() {
+    for (const group of [hoverLayer, focusLayer, editLayer]) {
+      group.eachLayer((poly) => {
+        if (poly._baseWeight) poly.setStyle(outlineStyle(poly._baseWeight));
+      });
+    }
+  }
+  map.on("zoomend", rescaleOutlines);
 
   // --- Hover ---------------------------------------------------------------
   function clearHover() {
@@ -157,7 +175,7 @@ export function createRegionManager(map, { labels }) {
     if (best.id !== hoveredId) {
       hoveredId = best.id;
       hoverLayer.clearLayers();
-      drawOutline(hoverLayer, getRegion(best.id), REGION_COLORS[best.label.kind] || "#fff");
+      drawOutline(hoverLayer, getRegion(best.id), best.label.kind);
       const text = document.createElement("span");
       text.textContent = flatName(best.label.name);
       tooltip.setContent(text);
@@ -178,9 +196,7 @@ export function createRegionManager(map, { labels }) {
     const label = getLabel(id);
     if (editing || !region || !label) return false;
 
-    drawOutline(focusLayer, region, REGION_COLORS[label.kind] || "#fff", {
-      fill: 0.22,
-    });
+    drawOutline(focusLayer, region, label.kind);
 
     const bounds = L.latLngBounds(region.polygons.flat().map(toLatLng));
     const left = window.innerWidth > 640 ? 360 : 40;
@@ -275,11 +291,7 @@ export function createRegionManager(map, { labels }) {
     if (!editing) return;
     const kinds = new Map(labels.getItems().map((item) => [item.id, item.kind]));
     for (const region of items) {
-      const selected = region.id === selectedId;
-      drawOutline(editLayer, region, REGION_COLORS[kinds.get(region.id)] || "#fff", {
-        fill: selected ? 0.22 : 0.05,
-        weight: selected ? 3 : 1.5,
-      });
+      drawOutline(editLayer, region, kinds.get(region.id), { weight: region.id === selectedId ? 2.5 : 1.5 });
     }
     if (imported) {
       addImportControls();

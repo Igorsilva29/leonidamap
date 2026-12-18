@@ -1,4 +1,4 @@
-import { flatName } from "./labels.js";
+import { listName } from "./labels.js";
 
 /**
  * Descobre em que bairro / cidade / condado um marcador está.
@@ -12,7 +12,11 @@ export function createPlaceResolver({ labels, regions }) {
 
     const chain = [];
     if (chosen) {
-      for (let label = chosen; label && !chain.includes(label); label = byId.get(label.parent)) {
+      for (
+        let label = chosen;
+        label && !chain.includes(label);
+        label = byId.get(label.parent)
+      ) {
         chain.push(label);
       }
     } else if (Number.isFinite(item.x) && Number.isFinite(item.y)) {
@@ -24,7 +28,9 @@ export function createPlaceResolver({ labels, regions }) {
 
     return {
       manual: Boolean(chosen),
-      text: [...new Set(chain.map((label) => flatName(label.name)))].join(" · "),
+      text: [...new Set(chain.map((label) => listName(label.name)))].join(
+        " · ",
+      ),
     };
   };
 }
