@@ -45,8 +45,8 @@
     "kind": "city",
     "parent": "vice-dale-county",
     "county": "vice-dale-county",
-    "x": -1026.6,
-    "y": -118.2,
+    "x": -962,
+    "y": 416.8,
     "n": 1227
   },
   {
@@ -55,8 +55,8 @@
     "kind": "city",
     "parent": "vice-dale-county",
     "county": "vice-dale-county",
-    "x": 1720,
-    "y": 956,
+    "x": 1609,
+    "y": 1100.5,
     "n": 515
   },
   {
@@ -112,12 +112,12 @@
   },
   {
     "id": "pelican-valley",
-    "name": "Pelican Valley",
+    "name": "Pelican\nValley",
     "kind": "area",
     "parent": "mariana-county",
     "county": "mariana-county",
-    "x": -3592.3,
-    "y": -4033,
+    "x": -3627.8,
+    "y": -4065.5,
     "source": "fallback"
   },
   {
@@ -125,8 +125,8 @@
     "name": "Gullet Marsh",
     "kind": "area",
     "county": "mariana-county",
-    "x": -5486,
-    "y": -3636.1,
+    "x": -3864,
+    "y": -3727.8,
     "n": 1,
     "inferred": true
   },
@@ -425,8 +425,8 @@
     "name": "Gloriana Key",
     "kind": "key",
     "county": "vice-dale-county",
-    "x": 966.5,
-    "y": -1699.1,
+    "x": 894.7,
+    "y": -1880.2,
     "n": 52
   },
   {
@@ -458,11 +458,11 @@
   },
   {
     "id": "rialto-islands",
-    "name": "Rialto Islands",
+    "name": "Rialto\nIslands",
     "kind": "key",
     "county": "vice-dale-county",
-    "x": 586.6,
-    "y": 1478.3,
+    "x": 498.9,
+    "y": 1459.8,
     "n": 77,
     "inferred": true
   },
@@ -477,20 +477,21 @@
   },
   {
     "id": "vespucci-island",
-    "name": "Vespucci Island",
+    "name": "Vespucci\nIsland",
     "kind": "key",
     "county": "vice-dale-county",
-    "x": 640,
-    "y": 1066.5,
+    "x": 593.6,
+    "y": 1090.7,
     "source": "fallback"
   },
   {
     "id": "salton-memorial-island",
-    "name": "Salton Memorial Island",
-    "kind": "key",
+    "name": "Salton Memorial\nIsland",
+    "kind": "area",
+    "parent": "vice-beach",
     "county": "vice-dale-county",
-    "x": 875.1,
-    "y": 918.2,
+    "x": 821.4,
+    "y": 891,
     "n": 1
   },
   {
@@ -504,12 +505,12 @@
   },
   {
     "id": "tequesta-retreat",
-    "name": "Tequesta Retreat",
+    "name": "Tequesta\nRetreat",
     "kind": "district",
     "parent": "vice-city",
     "county": "vice-dale-county",
-    "x": -55.5,
-    "y": -1087.2,
+    "x": -80.7,
+    "y": -1089.8,
     "n": 18
   },
   {
@@ -535,8 +536,8 @@
     "name": "Catalan Bay",
     "kind": "water",
     "county": "vice-dale-county",
-    "x": 1426,
-    "y": -880,
+    "x": 1515.7,
+    "y": -815.7,
     "source": "fallback"
   },
   {
@@ -571,10 +572,11 @@
   {
     "id": "peacock-bay",
     "name": "Peacock Bay",
-    "kind": "water",
+    "kind": "district",
+    "parent": "vice-city",
     "county": "vice-dale-county",
-    "x": -1194.8,
-    "y": -1899.4,
+    "x": -1147,
+    "y": -2078.6,
     "n": 88
   },
   {
@@ -661,7 +663,8 @@
     "county": "vice-dale-county",
     "x": 1996,
     "y": 325.8,
-    "n": 360
+    "n": 360,
+    "image": "/marker-images/mxtqfn60f7m67.webp"
   },
   {
     "id": "washington-beach",
@@ -678,8 +681,8 @@
     "kind": "district",
     "parent": "vice-city",
     "county": "vice-dale-county",
-    "x": -1104.8,
-    "y": 895.6,
+    "x": -1247.9,
+    "y": 834.2,
     "n": 85
   },
   {
@@ -728,8 +731,8 @@
     "kind": "district",
     "parent": "vice-city",
     "county": "vice-dale-county",
-    "x": -1790.9,
-    "y": -2071.4,
+    "x": -1755.8,
+    "y": -2283.8,
     "n": 100
   },
   {
@@ -758,8 +761,8 @@
     "kind": "district",
     "parent": "vice-city",
     "county": "vice-dale-county",
-    "x": -1854.7,
-    "y": 601,
+    "x": -2250.2,
+    "y": 739.9,
     "n": 54
   },
   {
@@ -775,7 +778,7 @@
   },
   {
     "id": "vice-decor-district",
-    "name": "Decor District",
+    "name": "Decor\nDistrict",
     "kind": "district",
     "parent": "vice-city",
     "county": "vice-dale-county",
@@ -786,12 +789,12 @@
   },
   {
     "id": "peacock-estates",
-    "name": "Peacock Estates",
-    "kind": "district",
+    "name": "Peacock\nEstates",
+    "kind": "area",
     "parent": "vice-city",
     "county": "vice-dale-county",
-    "x": -1300,
-    "y": -2300,
+    "x": -1167.1,
+    "y": -2606.8,
     "source": "fallback",
     "inferred": true
   },
@@ -929,5 +932,50 @@
     "county": "mariana-county",
     "x": -6992.9,
     "y": -6548.9
+  },
+  {
+    "id": "decor-district",
+    "name": "PENMARCH ISLE",
+    "kind": "district",
+    "parent": "vice-city",
+    "county": "vice-dale-county",
+    "x": 1063.2,
+    "y": 2063.7
+  },
+  {
+    "id": "penmarch-isle",
+    "name": "Washington\nISLAND",
+    "kind": "district",
+    "parent": "vice-city",
+    "county": "vice-dale-county",
+    "x": 1474.7,
+    "y": 2154.2
+  },
+  {
+    "id": "washington-island",
+    "name": "Oldby\nIsland",
+    "kind": "district",
+    "parent": "vice-city",
+    "county": "vice-dale-county",
+    "x": 1582.2,
+    "y": 1746.9
+  },
+  {
+    "id": "gloriana-key-2",
+    "name": "Courtland\nPark",
+    "kind": "area",
+    "parent": "catalan-key",
+    "county": "vice-dale-county",
+    "x": -330.9,
+    "y": -1863.2
+  },
+  {
+    "id": "courtland-park",
+    "name": "Vice City\nOceanarium",
+    "kind": "area",
+    "parent": "catalan-key",
+    "county": "vice-dale-county",
+    "x": 67.5,
+    "y": -1581.4
   }
 ]
