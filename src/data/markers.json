@@ -115,5 +115,44 @@
     "tracker": false,
     "storage": "",
     "image": "/marker-images/mxq4jcmegl8vh.webp"
+  },
+  {
+    "id": "car-mxubhl7vd0tn",
+    "type": "car",
+    "x": 449.5,
+    "y": 1413.5,
+    "name": "Lamborghini",
+    "category": "luxury",
+    "access": "",
+    "insurance": true,
+    "tracker": false,
+    "storage": "",
+    "image": "/marker-images/mxubhfrll2sqm.webp"
+  },
+  {
+    "id": "car-mxubompuavat",
+    "type": "car",
+    "x": 480.4,
+    "y": 1305.7,
+    "name": "Mercedes Maybach",
+    "category": "",
+    "access": "",
+    "insurance": true,
+    "tracker": false,
+    "storage": "",
+    "image": "/marker-images/mxuboh8qkf1zw.webp"
+  },
+  {
+    "id": "car-mxuckhuwleoo",
+    "type": "car",
+    "x": -3188.7,
+    "y": 3755.1,
+    "name": "Holdout Sungrazer",
+    "category": "",
+    "access": "",
+    "insurance": false,
+    "tracker": false,
+    "storage": "",
+    "image": "/marker-images/mxuckga2rjgbr.webp"
   }
 ]
